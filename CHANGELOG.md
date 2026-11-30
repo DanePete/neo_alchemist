@@ -1,5 +1,22 @@
 # Changelog
 
+## A swap component can be driven from elsewhere on the page
+
+**A link outside a swap component can now update it.** Swapping used to answer only links and
+GET forms inside the component, so a filter control placed in another section (category tiles
+at the top of a page, a grid further down) fell back to a full page load. A same-path link
+whose `#fragment` is the id of a swap boundary's root now swaps that boundary from anywhere on
+the page, e.g. `?category=media#gallery` updates the component rendered with `id="gallery"`.
+The visitor is scrolled to the component at once and focus moves into it when the update
+arrives; JS-off it is the same link, which loads the page and lands on the component.
+
+Only a boundary root counts: a fragment naming something inside a component is an ordinary
+jump, and a fragment link that does not change the query stays a native jump too, so existing
+in-page anchors are untouched. A GET form whose action carries such a fragment works the same
+way. Links and forms inside a component behave as before, with one refinement for every swap:
+the history entry now keeps the link's fragment (fetch drops it), matching what the plain link
+does without JS.
+
 ## Layers stays closed until you open it
 
 **The Layers panel no longer opens by itself.** It used to start open on any layout that had

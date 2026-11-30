@@ -21,6 +21,16 @@
  * checkbox/search mini-forms) are intercepted the same way. Opt any control
  * out with data-no-swap.
  *
+ * A control OUTSIDE a component can drive it by naming it: when the URL's
+ * fragment is the id of a swap boundary's root (`?category=media#gallery`
+ * and a component rendered with id="gallery"), that boundary is swapped
+ * wherever the link sits: category tiles at the top of a page filtering a
+ * grid further down. The visitor is taken to the component at once and focus
+ * lands in it when the update arrives, which is what the plain link does
+ * without JS. A fragment link that leaves the query unchanged only moves the
+ * visitor, so it stays a native jump; a fragment naming anything other than
+ * a boundary root (a heading anchor inside one) is never intercepted.
+ *
  * After a swap, Drupal behaviors are detached from the old subtree and
  * attached to the new one (component JS re-initializes), and Alpine picks the
  * new tree up through its own MutationObserver. Focus is restored to the
@@ -63,10 +73,40 @@
     }
   };
 
+  const prefersReducedMotion = (): boolean =>
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+  /**
+   * The swap boundary a URL's fragment names, if any.
+   *
+   * Only a boundary ROOT counts. A fragment pointing inside a component (a
+   * heading anchor, a result) is an ordinary in-page jump, and taking it over
+   * would turn every such link into a fetch.
+   */
+  const fragmentBoundary = (url: URL): HTMLElement | null => {
+    if (url.hash.length < 2) {
+      return null;
+    }
+    let id: string;
+    try {
+      id = decodeURIComponent(url.hash.slice(1));
+    }
+    catch {
+      return null;
+    }
+    const target = document.getElementById(id);
+    return target && target.matches(BOUNDARY) ? target : null;
+  };
+
   /**
    * Fetches a filter-state URL and swaps the boundary's subtree in place.
+   *
+   * `reveal` is set when the control that asked for the swap sits outside the
+   * boundary: the visitor is scrolled to the component straight away (it is
+   * somewhere else on the page) and focus moves into it once it is replaced,
+   * since the control they used is no longer where the results are.
    */
-  const swap = (boundary: HTMLElement, url: string, push: boolean): void => {
+  const swap = (boundary: HTMLElement, url: string, push: boolean, reveal = false): void => {
     const uuid = getUuid(boundary);
     if (!uuid) {
       window.location.assign(url);
@@ -77,6 +117,15 @@
 
     boundary.setAttribute('aria-busy', 'true');
     boundary.classList.add('neo-swap-loading');
+
+    if (reveal) {
+      // Start moving now: the visitor sees the component dim while it loads
+      // rather than waiting on a page that has not visibly reacted.
+      boundary.scrollIntoView({
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    }
 
     // Focus restoration: a visitor typing in the search box keeps their place.
     const active = document.activeElement as HTMLElement | null;
@@ -108,8 +157,15 @@
         Drupal.attachBehaviors(fresh, drupalSettings);
 
         if (push) {
+          // fetch() never sends a fragment, so the response URL has none.
+          // Carry the requested one over: the history entry then matches
+          // what the plain link would have produced without JS.
+          const pushed = new URL(finalUrl, location.href);
+          if (!pushed.hash) {
+            pushed.hash = new URL(url, location.href).hash;
+          }
           installHistory(uuid);
-          history.pushState({ neoSwap: uuid }, '', finalUrl);
+          history.pushState({ neoSwap: uuid }, '', pushed.href);
         }
 
         // Everything below is decoration on an already-successful swap. It
@@ -146,9 +202,19 @@
             region.textContent = announce;
           });
 
+          if (reveal) {
+            // The control that triggered this is elsewhere on the page, so
+            // keyboard and screen reader users would otherwise be left
+            // there. Focus without scrolling: the visitor is already on
+            // their way here.
+            if (!fresh.hasAttribute('tabindex')) {
+              fresh.setAttribute('tabindex', '-1');
+            }
+            fresh.focus({ preventScroll: true });
+          }
           // A pager click far down the page must not leave the visitor
           // staring at nothing; otherwise never touch scroll.
-          if (fresh.getBoundingClientRect().top < 0) {
+          else if (fresh.getBoundingClientRect().top < 0) {
             fresh.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }
         }
@@ -199,16 +265,24 @@
     if (!link) {
       return;
     }
-    const boundary = link.closest(BOUNDARY) as HTMLElement | null;
-    if (!boundary) {
-      return;
-    }
     const url = swappableLink(link);
     if (!url) {
       return;
     }
+    // A fragment naming a boundary picks the boundary, wherever the link is;
+    // otherwise the link drives the component it sits in, if any.
+    const named = fragmentBoundary(url);
+    const boundary = named || (link.closest(BOUNDARY) as HTMLElement | null);
+    if (!boundary) {
+      return;
+    }
+    // Same query: nothing the component shows would change, so this is only
+    // a jump to it. The browser does that better than a refetch.
+    if (named && url.search === location.search) {
+      return;
+    }
     event.preventDefault();
-    swap(boundary, url.href, true);
+    swap(boundary, url.href, true, !boundary.contains(link));
   };
 
   const onSubmit = (event: SubmitEvent): void => {
@@ -216,8 +290,7 @@
       return;
     }
     const form = event.target as HTMLFormElement;
-    const boundary = form.closest?.(BOUNDARY) as HTMLElement | null;
-    if (!boundary || form.method.toLowerCase() !== 'get' || form.closest('[data-no-swap]')) {
+    if (!form.closest || form.method.toLowerCase() !== 'get' || form.closest('[data-no-swap]')) {
       return;
     }
     let url: URL;
@@ -230,6 +303,13 @@
     if (url.origin !== location.origin || url.pathname !== location.pathname) {
       return;
     }
+    // Same rule as links: an action whose fragment names a boundary targets
+    // it from anywhere; otherwise the form drives the component it sits in.
+    const boundary =
+      fragmentBoundary(url) || (form.closest(BOUNDARY) as HTMLElement | null);
+    if (!boundary) {
+      return;
+    }
     const params = new URLSearchParams();
     new FormData(form).forEach((value, name) => {
       if (typeof value === 'string') {
@@ -238,7 +318,7 @@
     });
     url.search = params.toString();
     event.preventDefault();
-    swap(boundary, url.href, true);
+    swap(boundary, url.href, true, !boundary.contains(form));
   };
 
   const onPopState = (event: PopStateEvent): void => {

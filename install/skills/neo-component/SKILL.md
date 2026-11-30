@@ -372,6 +372,29 @@ Back/Forward walk the filter states. `data-neo-swap-announce` marks the element 
 announced to screen readers after each swap. Opt any single control out with `data-no-swap`.
 Card links point at other paths and are never intercepted.
 
+**Driving a component from outside it.** A control elsewhere on the page (category tiles at
+the top filtering a grid further down) updates the component by naming it in the URL
+fragment: a same-path link whose `#fragment` is the **id of the boundary root** swaps that
+boundary, wherever the link sits. Give the root an id the editor controls (a `slug` prop, or
+the heading's anchor, which already sets the root id) and add `scroll-mt-neo` so it clears a
+fixed header:
+
+```twig
+<section {{ attributes.addClass('scroll-mt-neo') }} id="{{ anchor }}" data-neo-uuid="{{ neoUuid }}" data-neo-swap>
+```
+
+```twig
+{# Any component on the same page. JS-off this is a normal page load that lands on the grid. #}
+<a href="?category=media#{{ grid_anchor }}">Media</a>
+```
+
+The visitor is scrolled to the component at once (no smooth scroll under reduced motion), and
+focus moves into it when the update arrives, so keyboard and screen reader users are not left
+at the control. A fragment link that leaves the query unchanged is only a jump and stays
+native; a fragment naming anything other than a boundary root (an anchor inside one) is never
+intercepted. A GET form whose `action` carries such a fragment works the same way. When a
+link inside one boundary names another, the named one is swapped.
+
 ### Views pages the Alchemist way (node-owns-the-page)
 
 A views **page display** (e.g. a `/search` page) renders raw views markup a site builder

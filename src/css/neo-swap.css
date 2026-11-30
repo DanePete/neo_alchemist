@@ -10,3 +10,13 @@
   opacity: 0.6;
   transition: opacity 0.15s ease-out;
 }
+
+/*
+ * A boundary updated from a control elsewhere on the page receives focus
+ * (tabindex="-1") so assistive tech lands in the new results. That is a
+ * reading position, not an interactive control: no ring after a mouse click,
+ * but keep the browser's ring when the visitor is navigating by keyboard.
+ */
+[data-neo-swap][tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}
