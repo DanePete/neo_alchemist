@@ -1,5 +1,20 @@
 # Changelog
 
+## Load more for swap components
+
+**A "Load more" control can append the next page instead of replacing the results.** Mark the
+element holding a listing's rows `data-neo-swap-items` and the control (the link, or an element
+wrapping it) `data-neo-swap-append`, with the next page as its href. A click fetches that page,
+appends its rows to the ones on screen and swaps in the response's control, which is absent on
+the last page. Rows already shown are not re-rendered, so they keep their state and do not
+replay their reveal animation; only the control dims while it loads. Focus on the control moves
+to the first new row, and the number of new rows is announced.
+
+Changing a filter still replaces the whole component, so it starts again from the first page.
+The URL is left alone, because a listing renders one page of rows and a recorded page would
+show on its own after a refresh. Without JS, or on any failure, the href is ordinary paging.
+Without an items container the control behaves like a pager link.
+
 ## A swap component can be driven from elsewhere on the page
 
 **A link outside a swap component can now update it.** Swapping used to answer only links and

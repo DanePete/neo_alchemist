@@ -12,6 +12,16 @@
 }
 
 /*
+ * A load-more control while the next page is in flight. Only the control
+ * dims: the rows above it stay readable, and a second click cannot stack.
+ */
+[data-neo-swap-append].neo-swap-loading {
+  pointer-events: none;
+  opacity: 0.6;
+  transition: opacity 0.15s ease-out;
+}
+
+/*
  * A boundary updated from a control elsewhere on the page receives focus
  * (tabindex="-1") so assistive tech lands in the new results. That is a
  * reading position, not an interactive control: no ring after a mouse click,

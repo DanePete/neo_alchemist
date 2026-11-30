@@ -395,6 +395,29 @@ native; a fragment naming anything other than a boundary root (an anchor inside 
 intercepted. A GET form whose `action` carries such a fragment works the same way. When a
 link inside one boundary names another, the named one is swapped.
 
+**Load more (append instead of replace).** Mark the element holding the rows with
+`data-neo-swap-items`, and the "Load more" control (the link, or an element wrapping it) with
+`data-neo-swap-append`, its href being the **next page** of the same listing:
+
+```twig
+<ul data-neo-swap-items>{% for item in items %}<li>…</li>{% endfor %}</ul>
+{% if summary.page < summary.pages %}
+  <p data-neo-swap-append><a class="btn" href="{{ next_page_url }}">{{ 'Load more'|t }}</a></p>
+{% endif %}
+```
+
+A click fetches the next page and appends the children of its `data-neo-swap-items` to the
+live container, then replaces the control with the response's own (on the last page there is
+none, so it disappears). Rows already on screen are never re-rendered, so they keep their state
+and their reveal animation does not replay. Only the control dims while loading. Focus, if it
+was on the control, moves to the first new row; the count of new rows is announced. Filters,
+chips and the pager still replace the whole component, so changing a filter starts again from
+the first page. The URL is deliberately left alone: a listing renders one page of rows, so
+recording "page 3" would make a refresh show page 3 alone. JS-off (or on any failure) the href
+is ordinary paging. Building `next_page_url` is the component's job: the next page of the
+current filter state (`?page=` is 0-based, so the next page of 1-based `summary.page` is
+`page=summary.page`), keeping the other query parameters.
+
 ### Views pages the Alchemist way (node-owns-the-page)
 
 A views **page display** (e.g. a `/search` page) renders raw views markup a site builder

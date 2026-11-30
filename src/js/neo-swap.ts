@@ -37,10 +37,24 @@
  * same-named control — a visitor typing in the search box keeps their caret.
  * An element marked data-neo-swap-announce (the "12 results" counter) feeds a
  * polite live region so the update is announced to screen readers.
+ *
+ * Load more: a control marked data-neo-swap-append (the link itself, or an
+ * element wrapping it) whose href is the next page APPENDS instead of
+ * replacing. The next page is fetched, the rows inside its
+ * data-neo-swap-items container are added to the live one, and the control
+ * is replaced by the response's own (gone on the last page). Rows already on
+ * screen are never re-rendered, so they keep their state and do not replay
+ * their reveal. The URL is left alone: a listing page renders one page of
+ * rows, so recording "page 3" would make a refresh show page 3 alone. JS-off
+ * the href is ordinary paging.
  */
 (function (Drupal, once, drupalSettings) {
 
   const BOUNDARY = '[data-neo-swap][data-neo-uuid]';
+  const ITEMS = '[data-neo-swap-items]';
+  const APPEND = '[data-neo-swap-append]';
+  const FOCUSABLE =
+    'a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
   let controller: AbortController | null = null;
   let liveRegion: HTMLElement | null = null;
@@ -61,6 +75,30 @@
 
   const getUuid = (boundary: Element): string =>
     boundary.getAttribute('data-neo-uuid') || '';
+
+  /**
+   * The first element matching `selector` that belongs to `boundary` itself,
+   * not to a swap component nested inside it.
+   */
+  const own = (boundary: Element, selector: string): HTMLElement | null => {
+    for (const element of Array.from(boundary.querySelectorAll<HTMLElement>(selector))) {
+      if (element.closest(BOUNDARY) === boundary) {
+        return element;
+      }
+    }
+    return null;
+  };
+
+  /**
+   * Announces text through the polite live region.
+   */
+  const announce = (text: string): void => {
+    const region = getLiveRegion();
+    region.textContent = '';
+    requestAnimationFrame(() => {
+      region.textContent = text;
+    });
+  };
 
   /**
    * Ensures the current history entry carries swap state before the first
@@ -193,14 +231,10 @@
           }
 
           // Announce the update; the component may mark its results counter.
-          const announce =
+          announce(
             fresh.querySelector('[data-neo-swap-announce]')?.textContent?.trim() ||
-            Drupal.t('Results updated');
-          const region = getLiveRegion();
-          region.textContent = '';
-          requestAnimationFrame(() => {
-            region.textContent = announce;
-          });
+            Drupal.t('Results updated')
+          );
 
           if (reveal) {
             // The control that triggered this is elsewhere on the page, so
@@ -228,6 +262,106 @@
         }
         // Any failure degrades to the navigation that would have happened
         // without this behavior. Never a dead UI.
+        window.location.assign(url);
+      });
+  };
+
+  /**
+   * Fetches the next page and appends its rows to the boundary's own.
+   *
+   * `control` is the data-neo-swap-append element (the link or its wrapper).
+   * Without an items container on both sides there is nothing to append to,
+   * so it degrades to an ordinary swap of the next page, as a pager does.
+   */
+  const append = (boundary: HTMLElement, control: HTMLElement, url: string): void => {
+    const uuid = getUuid(boundary);
+    const items = own(boundary, ITEMS);
+    if (!uuid || !items) {
+      swap(boundary, url, true);
+      return;
+    }
+    controller?.abort();
+    controller = new AbortController();
+
+    const settle = (): void => {
+      boundary.removeAttribute('aria-busy');
+      control.classList.remove('neo-swap-loading');
+      control.removeAttribute('aria-disabled');
+    };
+    boundary.setAttribute('aria-busy', 'true');
+    control.classList.add('neo-swap-loading');
+    control.setAttribute('aria-disabled', 'true');
+    // The control is about to be replaced or removed; if focus is on it, it
+    // has to go somewhere deliberate rather than falling back to <body>.
+    const hadFocus = control.contains(document.activeElement);
+
+    fetch(url, {
+      signal: controller.signal,
+      credentials: 'same-origin',
+      headers: { Accept: 'text/html' },
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        return response.text();
+      })
+      .then((html) => {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const fresh = doc.querySelector<HTMLElement>(
+          `[data-neo-uuid="${CSS.escape(uuid)}"]`
+        );
+        const freshItems = fresh ? own(fresh, ITEMS) : null;
+        if (!fresh || !freshItems) {
+          throw new Error('Append container missing from response');
+        }
+
+        const added = Array.from(freshItems.children) as HTMLElement[];
+        added.forEach((row) => items.appendChild(row));
+        const next = own(fresh, APPEND);
+        if (next) {
+          control.replaceWith(next);
+        }
+        else {
+          control.remove();
+        }
+        settle();
+        added.forEach((row) => Drupal.attachBehaviors(row, drupalSettings));
+        if (next) {
+          Drupal.attachBehaviors(next, drupalSettings);
+        }
+
+        // Decoration on an already-successful append: never let it reach the
+        // catch below and turn into a page load.
+        try {
+          if (hadFocus && added.length) {
+            const first = added[0];
+            const target = first.matches(FOCUSABLE)
+              ? first
+              : first.querySelector<HTMLElement>(FOCUSABLE);
+            if (target) {
+              target.focus();
+            }
+            else {
+              first.setAttribute('tabindex', '-1');
+              first.focus();
+            }
+          }
+          announce(
+            Drupal.formatPlural(added.length, '1 more result loaded', '@count more results loaded')
+          );
+        }
+        catch {
+          // Cosmetics only; the rows are in.
+        }
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          // A newer request (a filter change) took over; it replaces the
+          // whole component, but leave this one usable in the meantime.
+          settle();
+          return;
+        }
         window.location.assign(url);
       });
   };
@@ -267,6 +401,14 @@
     }
     const url = swappableLink(link);
     if (!url) {
+      return;
+    }
+    // Load more: the next page's rows join the ones already shown.
+    const control = link.closest(APPEND) as HTMLElement | null;
+    const owner = control?.closest(BOUNDARY) as HTMLElement | null;
+    if (control && owner) {
+      event.preventDefault();
+      append(owner, control, url.href);
       return;
     }
     // A fragment naming a boundary picks the boundary, wherever the link is;

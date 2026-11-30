@@ -206,8 +206,10 @@ share:
 # libraryOverrides. Same-path links (filter options, chips, pager) and GET
 # mini-forms are intercepted; the destination page is fetched and the same
 # component's subtree swapped in place. A same-path link anywhere on the page
-# whose #fragment is a boundary root's id swaps that boundary. JS-off or any
-# failure degrades to the navigation that would have happened anyway.
+# whose #fragment is a boundary root's id swaps that boundary. A
+# data-neo-swap-append control appends the next page's data-neo-swap-items
+# rows instead (Load more). JS-off or any failure degrades to the navigation
+# that would have happened anyway.
 swap:
   version: VERSION
   neo: { scope: front }
