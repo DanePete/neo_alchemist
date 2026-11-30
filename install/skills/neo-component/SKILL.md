@@ -338,8 +338,10 @@ Bind with the **Views | Result Summary** value plugin (context only). Same
 declare-after-the-views-prop rule. The value is plain scalars — no helper object, because
 the wording/pluralization is deliberately the template's job: `total`, `count` (rows on
 this page), `start`, `end`, `page` (1-based), `pages`, `per_page`, `exact` (bool).
-Unbound or in preview the prop is **undefined, not empty** — write
-`{{ summary.total ?? items|length }}`. **`exact` is load-bearing**: with a mini/some/none
+`next_url` is the next page of the same results with the current filters kept (core's pager
+query, so any pager element works), absent on the last page and when the view does not page:
+the href for a Load more control or a "Next" link. Unbound or in preview the prop is
+**undefined, not empty** — write `{{ summary.total ?? items|length }}`. **`exact` is load-bearing**: with a mini/some/none
 pager, or a Search API display with "skip result count", `total` is a lower bound and
 `exact` is false — render "142+" or hide the number rather than asserting it.
 
@@ -401,8 +403,8 @@ link inside one boundary names another, the named one is swapped.
 
 ```twig
 <ul data-neo-swap-items>{% for item in items %}<li>…</li>{% endfor %}</ul>
-{% if summary.page < summary.pages %}
-  <p data-neo-swap-append><a class="btn" href="{{ next_page_url }}">{{ 'Load more'|t }}</a></p>
+{% if summary.next_url %}
+  <p data-neo-swap-append><a class="btn" href="{{ summary.next_url }}">{{ 'Load more'|t }}</a></p>
 {% endif %}
 ```
 
@@ -414,9 +416,8 @@ was on the control, moves to the first new row; the count of new rows is announc
 chips and the pager still replace the whole component, so changing a filter starts again from
 the first page. The URL is deliberately left alone: a listing renders one page of rows, so
 recording "page 3" would make a refresh show page 3 alone. JS-off (or on any failure) the href
-is ordinary paging. Building `next_page_url` is the component's job: the next page of the
-current filter state (`?page=` is 0-based, so the next page of 1-based `summary.page` is
-`page=summary.page`), keeping the other query parameters.
+is ordinary paging. `summary` is a `views_summary` prop: its `next_url` is the next page with the
+current filters kept, built the way core's pager links are, and absent on the last page.
 
 ### Views pages the Alchemist way (node-owns-the-page)
 

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\neo_alchemist\Unit\Value;
 
+use Drupal\Core\Pager\PagerManagerInterface;
 use Drupal\Tests\neo_alchemist\Traits\ShapeDoubleTrait;
 use Drupal\neo_alchemist\Plugin\ComponentValue\ViewsSummaryValue;
 use Drupal\Tests\UnitTestCase;
 use Drupal\views\Plugin\views\pager\PagerPluginBase;
 use Drupal\views\ViewExecutable;
+use Symfony\Component\HttpFoundation\Request;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -200,6 +202,100 @@ class ViewsSummaryValueTest extends UnitTestCase {
       $this->assertIsInt($summary[$field], "$field must be an int.");
     }
     $this->assertIsBool($summary['exact']);
+  }
+
+  /**
+   * Builds a paging view double with a request for next_url.
+   *
+   * @param bool $usePager
+   *   Whether the display pages at all.
+   * @param bool $hasMore
+   *   What the pager answers to hasMoreRecords().
+   * @param int $element
+   *   The pager element id.
+   * @param int $index
+   *   The 0-based current page.
+   */
+  private function pagingView(bool $usePager, bool $hasMore, int $element = 0, int $index = 0): ViewExecutable {
+    $pager = $this->createMock(PagerPluginBase::class);
+    $pager->method('usePager')->willReturn($usePager);
+    $pager->method('hasMoreRecords')->willReturn($hasMore);
+    $pager->options = ['id' => $element];
+
+    $view = $this->createMock(ViewExecutable::class);
+    $view->method('getItemsPerPage')->willReturn(12);
+    $view->method('getCurrentPage')->willReturn($index);
+    $view->method('getRequest')->willReturn(Request::create('https://example.com/galleria?category=media&page=1'));
+    $view->result = array_fill(0, 12, NULL);
+    $view->total_rows = 40;
+    $view->pager = $pager;
+
+    return $view;
+  }
+
+  /**
+   * Runs summarize() with a pager manager that records its call.
+   *
+   * @param \Drupal\views\ViewExecutable $view
+   *   The view double.
+   * @param array|null $call
+   *   Receives the [query, element, index] the manager was asked for.
+   */
+  private function summarizeWithPager(ViewExecutable $view, ?array &$call = NULL): array {
+    $manager = $this->createMock(PagerManagerInterface::class);
+    $manager->method('getUpdatedParameters')->willReturnCallback(
+      function (array $query, $element, $index) use (&$call) {
+        $call = [$query, $element, $index];
+        // What core returns: the current query kept, `page` replaced.
+        return ['category' => 'media', 'page' => (string) $index];
+      }
+    );
+    $plugin = new ViewsSummaryValue(
+      'views_summary',
+      [],
+      $this->unusedShape(),
+      ['context' => 'items'],
+      $manager,
+    );
+    $method = new \ReflectionMethod($plugin, 'summarize');
+    return $method->invoke($plugin, $view);
+  }
+
+  /**
+   * The next page is asked of core's pager manager, for the next index.
+   */
+  public function testNextUrlAsksForTheNextPage(): void {
+    $summary = $this->summarizeWithPager($this->pagingView(TRUE, TRUE, 0, 1), $call);
+
+    $this->assertSame([[], 0, 2], $call, 'Page index 1 asks for index 2 on its own element.');
+    $this->assertSame('/galleria?category=media&page=2', $summary['next_url']);
+  }
+
+  /**
+   * A pager on another element passes its own element id.
+   */
+  public function testNextUrlUsesThePagerElement(): void {
+    $this->summarizeWithPager($this->pagingView(TRUE, TRUE, 3, 0), $call);
+
+    $this->assertSame(3, $call[1]);
+  }
+
+  /**
+   * No next page: on the last page, or when the view does not page.
+   *
+   * The key is absent rather than NULL, so `{% if summary.next_url %}` and
+   * the schema's plain string type both hold.
+   */
+  public function testNoNextUrlWithoutAnotherPage(): void {
+    $this->assertArrayNotHasKey('next_url', $this->summarizeWithPager($this->pagingView(TRUE, FALSE)));
+    $this->assertArrayNotHasKey('next_url', $this->summarizeWithPager($this->pagingView(FALSE, TRUE)));
+  }
+
+  /**
+   * Without a pager manager the counts still compute; there is no next_url.
+   */
+  public function testNoNextUrlWithoutPagerManager(): void {
+    $this->assertArrayNotHasKey('next_url', $this->summarize($this->pagingView(TRUE, TRUE)));
   }
 
 }

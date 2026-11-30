@@ -6,9 +6,14 @@ namespace Drupal\neo_alchemist\Plugin\ComponentValue;
 
 use Drupal\Component\Utility\Html;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Pager\PagerManagerInterface;
+use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\neo_alchemist\Attribute\ComponentValue;
+use Drupal\neo_alchemist\Shape\ComponentShapePluginInterface;
+use Drupal\views\Plugin\views\pager\PagerPluginBase;
 use Drupal\views\ViewExecutable;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Fills a views_summary prop with a bound view's result counts.
@@ -37,7 +42,46 @@ use Drupal\views\ViewExecutable;
   ],
   provider: 'views',
 )]
-final class ViewsSummaryValue extends ViewsContextValueBase {
+final class ViewsSummaryValue extends ViewsContextValueBase implements ContainerFactoryPluginInterface {
+
+  /**
+   * Constructs a ViewsSummaryValue.
+   *
+   * @param string $plugin_id
+   *   The plugin ID.
+   * @param mixed $plugin_definition
+   *   The plugin definition.
+   * @param \Drupal\neo_alchemist\Shape\ComponentShapePluginInterface $shape
+   *   The shape this value belongs to.
+   * @param array $configuration
+   *   The plugin settings.
+   * @param \Drupal\Core\Pager\PagerManagerInterface|null $pagerManager
+   *   Builds the next page's query the way core's pager links do. Optional
+   *   so the counts stay computable without a container; without it there is
+   *   simply no next_url.
+   */
+  public function __construct(
+    $plugin_id,
+    $plugin_definition,
+    ComponentShapePluginInterface $shape,
+    array $configuration,
+    protected ?PagerManagerInterface $pagerManager = NULL,
+  ) {
+    parent::__construct($plugin_id, $plugin_definition, $shape, $configuration);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition): static {
+    return new static(
+      $plugin_id,
+      $plugin_definition,
+      $configuration['shape'],
+      $configuration['settings'],
+      $container->get('pager.manager'),
+    );
+  }
 
   /**
    * {@inheritdoc}
@@ -85,6 +129,7 @@ final class ViewsSummaryValue extends ViewsContextValueBase {
         'page' => $this->t('Current page, counting from 1.'),
         'pages' => $this->t('Total number of pages. Use <code>@name.pages > 1</code> to test whether paging is in play at all.', ['@name' => $name]),
         'per_page' => $this->t('Results per page, or 0 when the view shows everything.'),
+        'next_url' => $this->t('URL of the next page of the same results (the current filters kept), or undefined on the last page and when the view does not page. The href for a "Load more" control or a bare "Next" link.'),
         'exact' => $this->t('FALSE when the view ran no count query — with a mini/some/none pager, or a Search API search that skipped the count, <code>total</code> is only a lower bound. TRUE with a full pager, and whenever paging is off.'),
       ],
       [],
@@ -171,7 +216,7 @@ final class ViewsSummaryValue extends ViewsContextValueBase {
       $total = $index * $perPage + $rows;
     }
 
-    return [
+    $summary = [
       'total' => $total,
       'count' => $rows,
       // Derived from the rows actually present, never from $total: a lower
@@ -185,6 +230,45 @@ final class ViewsSummaryValue extends ViewsContextValueBase {
       // Unlimited display means the tally IS the total, count query or not.
       'exact' => $counted || $perPage <= 0,
     ];
+    // Left out rather than NULL on the last page, so that
+    // `{% if summary.next_url %}` and the plain string schema type both hold.
+    if ($next = $this->nextUrl($view)) {
+      $summary['next_url'] = $next;
+    }
+    return $summary;
+  }
+
+  /**
+   * Builds the URL of the next page, or NULL when there is none.
+   *
+   * "Is there a next page" is the pager's own answer (hasMoreRecords()),
+   * which a mini pager knows from the extra row it fetches even though it
+   * ran no count query, so this works where `pages` is only a lower bound.
+   * The query is built by core's pager manager, exactly as a pager link is:
+   * the current query kept, `page` set for this pager's element (a
+   * comma-separated list when a page carries several pagers).
+   *
+   * @param \Drupal\views\ViewExecutable $view
+   *   The executed view.
+   *
+   * @return string|null
+   *   A base-path-relative URL on the current path, or NULL.
+   */
+  protected function nextUrl(ViewExecutable $view): ?string {
+    $pager = $view->pager ?? NULL;
+    if (!$this->pagerManager || !$pager instanceof PagerPluginBase || !$pager->usePager() || !$pager->hasMoreRecords()) {
+      return NULL;
+    }
+    $request = $view->getRequest();
+    if (!$request) {
+      return NULL;
+    }
+    $query = $this->pagerManager->getUpdatedParameters(
+      [],
+      (int) ($pager->options['id'] ?? 0),
+      (int) $view->getCurrentPage() + 1,
+    );
+    return $request->getBaseUrl() . $request->getPathInfo() . '?' . http_build_query($query);
   }
 
 }

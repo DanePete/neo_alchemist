@@ -765,6 +765,10 @@ views_summary:
     exact:
       title: 'Total is exact'
       type: boolean
+    # Absent (not NULL) on the last page and when the view does not page.
+    next_url:
+      title: 'Next page URL'
+      type: string
   # A multi-page example on purpose: these are the numbers that show a template
   # author what start/end/pages mean. `page` is 1-based, matching core's
   # @current_page (ViewExecutable::getCurrentPage() is 0-based).
@@ -777,6 +781,7 @@ views_summary:
     pages: 5
     per_page: 30
     exact: true
+    next_url: '?page=1'
 
 breadcrumb:
   title: Breadcrumb

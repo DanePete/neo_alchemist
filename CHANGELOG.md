@@ -10,6 +10,12 @@ the last page. Rows already shown are not re-rendered, so they keep their state 
 replay their reveal animation; only the control dims while it loads. Focus on the control moves
 to the first new row, and the number of new rows is announced.
 
+The control's href comes from a new `views_summary` field, **`next_url`**: the next page of the
+same results with the current filters kept. It is built by core's pager manager exactly as a
+pager link is (so a view on any pager element works), decided by the pager's own "more records"
+answer (so a mini pager, which runs no count query, still gets one), and absent on the last
+page or when the view does not page.
+
 Changing a filter still replaces the whole component, so it starts again from the first page.
 The URL is left alone, because a listing renders one page of rows and a recorded page would
 show on its own after a refresh. Without JS, or on any failure, the href is ordinary paging.
