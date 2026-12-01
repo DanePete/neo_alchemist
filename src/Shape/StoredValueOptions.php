@@ -45,10 +45,11 @@ namespace Drupal\neo_alchemist\Shape;
  *
  * Keys follow ComponentShapePluginBase::id(): a child is its parent's id joined
  * by `~`, and a row child of an iterable carries the row's delta after its
- * name — `items~image~0`, `items~title~0~title`. The walk follows the resolved
- * schema and only descends into keys the stored value actually has, so a shape
- * that stores its own field item (an image's `{target_id}`) simply ends the
- * walk.
+ * name — `items~image~0`, `items~title~0~title`. A single-value list's row
+ * is its synthesized `value` child: `gallery~value~0`. The walk follows the
+ * resolved schema and only descends into keys the stored value actually has,
+ * so a shape that stores its own field item (an image's `{target_id}`) simply
+ * ends the walk.
  *
  * Stateless, so it can be asserted directly without a container.
  *
@@ -104,6 +105,22 @@ final class StoredValueOptions {
       return;
     }
     $types = (array) ($schema['type'] ?? []);
+
+    // A single-value list (`items: {type: image}`, `items: {type: string}`)
+    // has no row columns: ArrayShape wraps each row in one `value` child whose
+    // schema is the whole item (ArrayShape::isSingleProp(), same test), so the
+    // row's id is `<prop>~value~<delta>`. Its item def's own sub-properties
+    // (an image's src/alt/...) are not columns a row stores; walking those
+    // found nothing in the row and left it on its default.
+    if (in_array('array', $types, TRUE) && is_array($schema['items'] ?? NULL) && array_is_list($value)
+      && (empty($schema['items']['properties']) || !empty($schema['items']['ref']))) {
+      foreach ($value as $delta => $row) {
+        if (is_array($row) && array_key_exists('value', $row)) {
+          $this->walk($id . self::SEPARATOR . 'value' . self::SEPARATOR . $delta, $schema['items'], $row['value'], $options);
+        }
+      }
+      return;
+    }
 
     // An iterable stores a list of rows; each row child's id carries the row's
     // delta after the child's name.

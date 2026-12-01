@@ -8,7 +8,8 @@ description: >
   starts on its default by class), a heading whose examples fill all three
   parts (so a part left out of a written value would show), and an array whose
   rows carry an image and a string. `toggle` is a style_toggle, which cannot
-  be hidden.
+  be hidden. `gallery` and `tags` are single-value lists (each row is one
+  image, one string), whose rows are a synthesized `value` child.
 status: stable
 neo: true
 props:
@@ -65,3 +66,23 @@ props:
           label:
             type: string
             title: Label
+    gallery:
+      type: array
+      title: Gallery
+      examples:
+        -
+          src: 'https://placehold.co/400x300.png'
+          alt: 'EXAMPLE GALLERY ALT'
+          width: 400
+          height: 300
+      items:
+        type: image
+        title: Image
+    tags:
+      type: array
+      title: Tags
+      examples:
+        - 'EXAMPLE TAG'
+      items:
+        type: string
+        title: Tag

@@ -1,5 +1,16 @@
 # Changelog
 
+## A single-value media list written in code shows its images
+
+**A list whose items are one shape (`items: {type: image}`) and that code wrote without an
+`options` key rendered none of its stored values.** The rule that takes such a value as the
+author's decision ("down through every child") walked the item def's own sub-properties (an
+image's src, alt, width, height) looking for row columns, found none, and set no row options. Each
+row's image then stayed on its default: the component's placeholder examples in 2.x, and an
+empty image in 3.0, which fails SDC validation and takes the page down. It now reaches each row
+the way ArrayShape builds it, as the synthesized `value` child (`gallery~value~0`). The editor
+was never affected: it always writes options.
+
 ## 3.0: examples fill previews; `default` is what a placement starts with
 
 **Breaking.** `examples` used to do two jobs: sample content for previews, and the value every

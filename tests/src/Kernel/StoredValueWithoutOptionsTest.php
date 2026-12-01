@@ -352,6 +352,32 @@ class StoredValueWithoutOptionsTest extends KernelTestBase {
   }
 
   /**
+   * Rows of a single-value list take their stored values too.
+   *
+   * A list whose items are one shape (`items: {type: image}`) has no row
+   * columns: ArrayShape wraps each row in one `value` child, so the row's
+   * option key is `gallery~value~0`. The rule walked the item def's own
+   * sub-properties (src, alt, width, height) instead, found none of them in
+   * the stored row, and wrote nothing, so every row stayed on its default: the
+   * examples in 2.x, an empty image that failed SDC validation in 3.0.
+   * Written through the normalizer, as code writes it.
+   */
+  public function testSingleValueListRowsWithoutOptionsShowAuthoredValues(): void {
+    $normalized = $this->container->get('neo_alchemist.prop_value_normalizer')->normalize($this->load(), [
+      'status' => 1,
+      'props' => [
+        'gallery' => [['value' => (int) $this->media->id()], ['value' => (int) $this->media->id()]],
+        'tags' => [['value' => 'AUTHORED TAG']],
+      ],
+    ]);
+    $values = $this->resolve($normalized['props']);
+    $this->assertCount(2, $values['gallery'] ?? []);
+    $this->assertStringContainsString('na-authored', $values['gallery'][0]['src'] ?? '', 'The first row shows its media.');
+    $this->assertStringContainsString('na-authored', $values['gallery'][1]['src'] ?? '', 'So does the second.');
+    $this->assertSame(['AUTHORED TAG'], $values['tags'] ?? NULL);
+  }
+
+  /**
    * NULL hides: a whole prop at the top level, a part inside a value.
    */
   public function testNullHides(): void {
