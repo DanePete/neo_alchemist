@@ -2175,17 +2175,19 @@ abstract class ComponentShapePluginBase extends PluginBase implements ComponentS
    * content for previews; `default` (the JSON Schema keyword) is what a
    * placement starts with. Outside a placement (the library and SDC previews,
    * the CLI render) this is the examples, else the default. In a placement it
-   * is the default, else the examples when the author wrote them (an author's
-   * examples were the only way to give a default before `default` existed, so
-   * they still count), else nothing: a prop-def's examples are scaffolding
-   * (a placehold.co image, "Example title", lorem ipsum), and a placement that
-   * stored nothing for the prop (added after it was saved, an image left on
-   * its default, an unbound library entry prop) used to render them.
+   * is the default, else nothing: examples, the component author's or a
+   * prop-def's (a placehold.co image, "Example title", lorem ipsum), never
+   * reach a placement. Under 2.x they did wherever the placement stored
+   * nothing for the prop (added after it was saved, an image left on its
+   * default, a library entry prop nothing binds); see ExampleSeedRule.
    *
-   * A required prop keeps its examples either way, so SDC is never handed it
-   * empty.
+   * Two exceptions keep their examples. A required prop, so SDC is never
+   * handed it empty. And a child whose examples are what its parent supplied
+   * (the parent's own resolved value, providers included): that is how a
+   * value reaches the children of an object or an array row at all.
    *
    * @see \Drupal\neo_alchemist\ComponentPluginManager::alterProp()
+   * @see \Drupal\neo_alchemist\Plugin\ComponentShape\ChildrenShapeBase::setChildExamples()
    */
   public function getDefaultSchemaValue(): mixed {
     return $this->resolveSeed($this->schema, $this->isRequired()) ?? [];
@@ -2211,13 +2213,46 @@ abstract class ComponentShapePluginBase extends PluginBase implements ComponentS
     if (!$this->isPlacement()) {
       return $schema['examples'] ?? $schema['default'] ?? NULL;
     }
+    if (ExampleSeedRule::isLegacy()) {
+      return $this->resolveLegacySeed($schema, $required);
+    }
     if (array_key_exists('default', $schema)) {
       return $schema['default'];
     }
-    if (!empty($schema['examples_from_def']) && !$required) {
-      return NULL;
+    if ($required || !empty($schema['examples_supplied'])) {
+      return $schema['examples'] ?? NULL;
     }
-    return $schema['examples'] ?? NULL;
+    return NULL;
+  }
+
+  /**
+   * Resolves a placement's starting value the 2.x way, for the report only.
+   *
+   * An author's own default, then the author's examples (supplied ones
+   * included), then a prop-def's default, then, for a required prop, the
+   * prop-def's examples.
+   *
+   * @param array $schema
+   *   The prop's schema.
+   * @param bool $required
+   *   Whether the prop is required.
+   *
+   * @return mixed
+   *   The starting value, or NULL for none.
+   *
+   * @see \Drupal\neo_alchemist\Shape\ExampleSeedRule
+   */
+  private function resolveLegacySeed(array $schema, bool $required): mixed {
+    if (array_key_exists('default', $schema) && empty($schema['default_from_def'])) {
+      return $schema['default'];
+    }
+    if (array_key_exists('examples', $schema) && empty($schema['examples_from_def'])) {
+      return $schema['examples'];
+    }
+    if (array_key_exists('default', $schema)) {
+      return $schema['default'];
+    }
+    return $required ? ($schema['examples'] ?? NULL) : NULL;
   }
 
   /**

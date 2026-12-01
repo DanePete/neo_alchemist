@@ -131,15 +131,15 @@ class ComponentPluginManager extends ThemeComponentPluginManager {
       $propDef = $propDefinitions[$type];
       // Where this prop's examples and default come from, decided before the
       // merge while the author's own keys are still visible. A def's examples
-      // only fill previews, so a prop that takes them is marked
-      // `examples_from_def` and a placement does not start from them. An
-      // author who wrote examples (even `[]`) but no default has, until
-      // `default` replaces that, made those examples the default, so the def's
-      // default does not override them. A def reached transitively sees the
-      // examples an outer def supplied: those are not the author's.
-      // @see \Drupal\neo_alchemist\Shape\ComponentShapePluginBase::getDefaultSchemaValue()
-      $authorExamples = array_key_exists('examples', $prop) && empty($prop['examples_from_def']);
+      // and default are marked as the def's (`examples_from_def`,
+      // `default_from_def`): from 3.0 that changes nothing for a placement,
+      // which starts from `default` either way, but the defaults report needs
+      // it to resolve the 2.x rule, where an author's examples beat a def's
+      // default. A def reached transitively sees what an outer def supplied,
+      // already marked.
+      // @see \Drupal\neo_alchemist\Shape\ComponentShapePluginBase::resolveSeed()
       $examplesFromDef = !array_key_exists('examples', $prop) && !empty($propDef['examples']);
+      $defaultFromDef = !array_key_exists('default', $prop) && array_key_exists('default', $propDef);
       $propRequired = [
         'type' => $propDef['type'],
         'format' => $propDef['format'],
@@ -154,12 +154,10 @@ class ComponentPluginManager extends ThemeComponentPluginManager {
         'provider',
         'properties',
         'required',
-        // Set below from where the examples came from, never copied.
+        // Set below from where the values came from, never copied.
         'examples_from_def',
+        'default_from_def',
       ]));
-      if ($authorExamples && !array_key_exists('default', $prop)) {
-        unset($propOptional['default']);
-      }
       if ($propDef['properties']) {
         $propRequired['properties'] = array_map([__CLASS__, 'alterProp'], $propDef['properties']);
       }
@@ -169,6 +167,9 @@ class ComponentPluginManager extends ThemeComponentPluginManager {
       $prop = $propRequired + $prop + $propOptional;
       if ($examplesFromDef) {
         $prop['examples_from_def'] = TRUE;
+      }
+      if ($defaultFromDef) {
+        $prop['default_from_def'] = TRUE;
       }
       $propDefType = $propDef['type'];
       if (is_array($propDefType)) {

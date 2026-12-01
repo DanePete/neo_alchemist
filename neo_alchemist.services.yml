@@ -171,6 +171,18 @@ services:
   # Which heading is the page's H1. Holds per-request state (the trees marked
   # as page content and their walks), so it is not shared across requests.
   # drush neo:alchemist:h1-report: which pages to check, and one page's H1s.
+  # Migration to 3.0: which props placements took from their examples, and
+  # writing a `default:` for the ones that were meant.
+  neo_alchemist.example_defaults_report:
+    class: Drupal\neo_alchemist\ExampleDefaultsReport
+    arguments:
+      - '@entity_type.manager'
+      - '@entity_field.manager'
+      - '@renderer'
+  neo_alchemist.component_yml_default_writer:
+    class: Drupal\neo_alchemist\ComponentYmlDefaultWriter
+    arguments:
+      - '@plugin.manager.sdc'
   neo_alchemist.page_heading_report:
     class: Drupal\neo_alchemist\PageHeadingReport
     arguments:

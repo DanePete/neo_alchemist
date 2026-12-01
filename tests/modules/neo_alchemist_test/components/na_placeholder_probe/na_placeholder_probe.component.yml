@@ -1,13 +1,14 @@
 $schema: 'https://git.drupalcode.org/project/drupal/-/raw/10.1.x/core/modules/sdc/src/metadata.schema.json'
 name: 'NA placeholder probe'
 description: >
-  Props whose examples come from their prop-def (photo, body, title, cta: a
-  placement must not start from them), beside an author's own examples
-  (authored_photo, centered, sized: still a placement's start), an author's
-  explicit empty list (empty_photo), an author's `default` beside examples
-  (labelled), a style that starts from its prop-def's `default` (align), a
-  required prop (required_photo) and a list whose example row lacks a child
-  that has only prop-def examples (rows[].logo).
+  Where a placement's values start (neo_alchemist 3.0): props whose examples
+  come from their prop-def (photo, body, title, cta) or from the author
+  (authored_photo, centered, sized, rows), which are preview-only; an author's
+  explicit empty list (empty_photo); an author's `default` beside examples
+  (labelled), on a heading whose child it sizes (sized_default) and on a list
+  whose rows it fills (default_rows); a style that starts from its prop-def's
+  `default` (align); and a required prop (required_photo), which keeps its
+  examples.
 status: stable
 neo: true
 props:
@@ -61,6 +62,24 @@ props:
       examples:
         - 'EXAMPLE LABEL'
       default: 'DEFAULT LABEL'
+    sized_default:
+      type: heading
+      title: 'Sized by default'
+      default:
+        title: 'DEFAULT SIZED'
+        size: xl
+    default_rows:
+      type: array
+      title: 'Default rows'
+      default:
+        -
+          label: 'DEFAULT ROW'
+      items:
+        type: object
+        properties:
+          label:
+            type: string
+            title: Label
     required_photo:
       type: image
       title: 'Required photo'

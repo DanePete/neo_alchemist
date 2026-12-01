@@ -11,37 +11,40 @@ use Drupal\media\Entity\MediaType;
 use Drupal\neo_alchemist\Entity\Component;
 use Drupal\neo_alchemist\Plugin\DataType\ComponentTreeStructure;
 use Drupal\neo_alchemist\Plugin\Field\FieldType\ComponentTreeItem;
+use Drupal\neo_alchemist\Shape\ExampleSeedRule;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Pins what a placement starts from: `default`, then an author's examples.
+ * Pins what a placement starts from: its `default`, never its examples.
  *
  * `examples` are sample content for previews; `default` (the JSON Schema
- * keyword) is what a placement starts with. A prop-def's examples are
- * scaffolding (a placehold.co image, "Example title", lorem ipsum), but every
- * value used to start from the examples, so a placement rendered them
- * wherever it stored nothing: a prop added to a component after the
- * placement was saved (hero_s1's crest appeared on every existing hero), a
- * library entry's prop that nothing binds, or an image an editor saved while
- * it was still on its default. Measured on the old code, such a placement
- * showed a placehold.co photo, lorem ipsum, "Example supertitle/title/
- * subtitle", a link titled "Example title" to "/", and a placehold.co logo on
- * the author's example row.
+ * keyword) is what a placement starts with. Under 2.x every value started
+ * from the examples, so a placement rendered them wherever it stored nothing:
+ * a prop added to a component after the placement was saved (hero_s1's crest
+ * appeared on every existing hero), a library entry's prop that nothing
+ * binds, or an image an editor saved while it was still on its default.
+ * Measured on 2.x, such a placement showed a placehold.co photo, lorem
+ * ipsum, "Example supertitle/title/subtitle", a link titled "Example title"
+ * to "/", and a placehold.co logo on the author's example row.
  *
  * The rule (ComponentShapePluginBase::resolveSeed()): outside a placement,
- * examples, else default. In a placement, default, else the author's own
- * examples (still a default until authors move to `default`), else nothing;
- * a required prop keeps its examples so SDC never gets it empty. Style
- * prop-defs carry a `default`, so styles start where they always did.
+ * examples, else default. In a placement, default, else nothing. A required
+ * prop keeps its examples so SDC never gets it empty, and a child keeps what
+ * its parent supplied (that is how a default reaches an object's children or
+ * an array's rows). ExampleSeedRule::legacy() evaluates the 2.x rule for the
+ * defaults report.
  *
- * Red/green proof performed during development: with resolveSeed() returning
- * the examples in a placement as before (`return $schema['examples'] ??
- * NULL;` as its only line), testPlacementWithNothingStoredDropsPlaceholders
- * goes red on every one of those five values and
- * testSavedImageOnItsDefaultGetsNoPlaceholder and testDefaultIsWhatAPlacement
- * StartsWith go red; the preview test and the guards stay green.
+ * Red/green proof performed during development: with resolveSeed() reduced
+ * to `return $schema['examples'] ?? NULL;`, the placement tests go red
+ * (testPlacementWithNothingStoredDropsPlaceholders on all five values,
+ * testSavedImageOnItsDefaultGetsNoPlaceholder, testDefaultIsWhatPlacement
+ * StartsWith, testAuthorExamplesArePreviewOnly, testDefaultReachesChildren,
+ * testLegacyRuleForTheReport); the preview test and the guards stay green.
+ * With setChildExamples() no longer marking supplied examples,
+ * testDefaultReachesChildren goes red on the child left on its default.
  *
  * @see \Drupal\neo_alchemist\Shape\ComponentShapePluginBase::resolveSeed()
+ * @see \Drupal\neo_alchemist\Shape\ExampleSeedRule
  * @see \Drupal\neo_alchemist\ComponentPluginManager::alterProp()
  */
 #[Group('neo_alchemist')]
@@ -180,39 +183,106 @@ class PlaceholderExamplesTest extends HybridFieldKernelTestBase {
   }
 
   /**
+   * An author's examples are preview content too.
+   *
+   * They fill the library preview and never a placement: not a photo, not a
+   * style (the prop-def's default applies instead), not a heading, not a list.
+   */
+  public function testAuthorExamplesArePreviewOnly(): void {
+    $preview = $this->previewValues();
+    $values = $this->placementValues([]);
+    $this->assertSame('https://example.com/authored.png', $preview['authored_photo']['src'] ?? NULL, 'Premise: the preview shows the author example.');
+    $this->assertEmpty($values['authored_photo'] ?? NULL);
+    $this->assertSame('class="text-center"', trim((string) ($preview['centered'] ?? '')), 'Premise.');
+    $this->assertSame('class="text-left"', trim((string) ($values['centered'] ?? '')), "A style starts from its prop-def's default, not the author's example.");
+    $this->assertSame('SIZED TITLE', $preview['sized']['title'] ?? NULL, 'Premise.');
+    $this->assertEmpty($values['sized'] ?? NULL);
+    $this->assertSame('EXAMPLE ROW', $preview['rows'][0]['label'] ?? NULL, 'Premise.');
+    $this->assertEmpty($values['rows'] ?? NULL);
+  }
+
+  /**
    * What the rule must leave alone, in a placement.
    */
-  public function testAuthoredExamplesStylesAndRequiredPropsAreKept(): void {
+  public function testEmptyListsStylesAndRequiredPropsAreKept(): void {
     $values = $this->placementValues([]);
     $preview = $this->previewValues();
-    $this->assertSame('https://example.com/authored.png', $values['authored_photo']['src'] ?? NULL, "An author's own example is not a placeholder (that is a separate decision).");
     $this->assertEmpty($values['empty_photo'] ?? NULL, 'An explicit empty list stays empty.');
     $this->assertSame('class="text-left"', trim((string) ($preview['align'] ?? '')), 'Premise: the style default is a real value.');
     $this->assertSame((string) $preview['align'], (string) ($values['align'] ?? ''), "A style's prop-def default still applies.");
     $this->assertStringContainsString('placehold.co', $values['required_photo']['src'] ?? '', 'A required prop keeps its fallback.');
-    $this->assertSame('EXAMPLE ROW', $values['rows'][0]['label'] ?? NULL, "The author's example row is kept.");
   }
 
   /**
-   * `default` is what a placement starts with; examples fill the preview.
+   * A placement starts from `default`; examples fill the preview.
    */
-  public function testDefaultIsWhatAPlacementStartsWith(): void {
+  public function testDefaultIsWhatPlacementStartsWith(): void {
     $this->assertSame('EXAMPLE LABEL', $this->previewValues()['labelled'] ?? NULL, 'The preview shows the example.');
     $this->assertSame('DEFAULT LABEL', $this->placementValues([])['labelled'] ?? NULL, 'A placement starts from the default.');
   }
 
   /**
-   * An author's examples still beat a prop-def's default.
+   * A default reaches an object's children and an array's rows.
    *
-   * Until `default` replaces them, an author's examples are how a component
-   * gave a default, for a style too (an author centering a component) and for
-   * a child the parent's examples size (a hero's `xl` title).
+   * The parent hands each child its share of the default, and that beats the
+   * child's own prop-def default: the heading's `size` child would otherwise
+   * start at `md`. A child on its own default option (as a provider-bound
+   * heading title is) resolves that share itself, as supplied examples.
    */
-  public function testAuthorExamplesBeatPropDefDefaults(): void {
+  public function testDefaultReachesChildren(): void {
     $values = $this->placementValues([]);
+    $this->assertSame('DEFAULT SIZED', $values['sized_default']['title'] ?? NULL);
+    $this->assertStringContainsString('title-xl', (string) ($values['sized_default']['size'] ?? ''));
+    $this->assertSame('DEFAULT ROW', $values['default_rows'][0]['label'] ?? NULL);
+
+    $onDefault = $this->placementValues([
+      'sized_default' => [
+        'ref' => 'heading',
+        'value' => [],
+        'options' => ['sized_default~title' => ['empty' => 0, 'default' => 1]],
+      ],
+    ]);
+    $this->assertSame('DEFAULT SIZED', $onDefault['sized_default']['title'] ?? NULL, 'A child on its default takes what the parent supplied.');
+  }
+
+  /**
+   * The 2.x rule, as the defaults report resolves it.
+   *
+   * An author's default, then the author's examples, then a prop-def's
+   * default: what the report compares against to show what 3.0 changes.
+   */
+  public function testLegacyRuleForTheReport(): void {
+    $values = ExampleSeedRule::legacy(fn () => $this->placementValues([]));
+    $this->assertSame('https://example.com/authored.png', $values['authored_photo']['src'] ?? NULL);
     $this->assertSame('class="text-center"', trim((string) ($values['centered'] ?? '')));
-    $this->assertSame('SIZED TITLE', $values['sized']['title'] ?? NULL);
     $this->assertStringContainsString('title-xl', (string) ($values['sized']['size'] ?? ''));
+    $this->assertSame('EXAMPLE ROW', $values['rows'][0]['label'] ?? NULL);
+    $this->assertSame('DEFAULT LABEL', $values['labelled'] ?? NULL, "An author's default beats their examples.");
+    $this->assertEmpty($values['photo'] ?? NULL, "A prop-def's examples were already kept out (2.x after the prop-def change).");
+    $this->assertFalse(ExampleSeedRule::isLegacy(), 'The rule is restored afterwards.');
+  }
+
+  /**
+   * The defaults report lists exactly what 3.0 changes for this placement.
+   *
+   * The author's examples a placement took under 2.x, kind and scaffolding
+   * flagged; nothing that starts the same under both rules.
+   */
+  public function testDefaultsReportListsWhatChanges(): void {
+    $this->treeItem([]);
+    $rows = $this->container->get('neo_alchemist.example_defaults_report')->collect('neo_alchemist_test:' . self::ID);
+    $prefix = 'neo_alchemist_test:' . self::ID . '.';
+    $this->assertEqualsCanonicalizing(
+      array_map(fn ($prop) => $prefix . $prop, ['authored_photo', 'centered', 'rows', 'sized']),
+      array_keys($rows),
+      'Only the props whose placement value came from author examples.'
+    );
+    $this->assertSame('style', $rows[$prefix . 'centered']['kind']);
+    $this->assertSame('content', $rows[$prefix . 'authored_photo']['kind']);
+    $this->assertTrue($rows[$prefix . 'authored_photo']['scaffolding'], 'example.com reads as scaffolding.');
+    $this->assertFalse($rows[$prefix . 'sized']['scaffolding']);
+    $this->assertSame(1, $rows[$prefix . 'rows']['placements']);
+    $this->assertFalse(ExampleSeedRule::isLegacy(), 'The report leaves the 3.0 rule in force.');
   }
 
   /**

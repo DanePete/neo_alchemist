@@ -1,37 +1,46 @@
 # Changelog
 
-## Examples fill previews; `default` is what a placement starts with
+## 3.0: examples fill previews; `default` is what a placement starts with
 
-**A prop can declare `default`, and a placement no longer starts from a prop-def's examples.**
-`examples` used to do two jobs: sample content for previews, and the value every placement
-started from. So a placement showed the examples wherever it stored nothing: a prop added to a
-component after the page was saved (every existing page got it), an image an editor saved
-while it was still on its default, a library entry's prop that nothing binds. For a prop with
-no examples of its own those came from its prop-def, which for content props is scaffolding: a
-placehold.co image, an "Example supertitle / title / subtitle" heading, lorem ipsum, a link
-titled "Example title" to "/". On one site that put placeholder photos on a live leadership
-page.
+**Breaking.** `examples` used to do two jobs: sample content for previews, and the value every
+placement started from. A placement showed its component's examples wherever it stored nothing
+for a prop: a prop added after the page was saved (every existing page got it), an image an
+editor saved while it was still on its default, a library entry's prop that nothing binds. That
+put placehold.co images, "Example title" headings and lorem ipsum on live pages, and it hid
+real defaults in a key that reads as sample data.
 
-The two jobs are now separate. `examples` fill the library and SDC previews and
-`drush neo:alchemist:render`. **`default`** (the JSON Schema keyword, on a component prop or a
-prop-def) is what a placement (on an entity, in a field's default layout, in a block, live or in
-the editor canvas) starts with. In a placement:
+From 3.0 the two jobs are separate:
 
-- `default`, when the prop or its prop-def declares one;
-- else the component author's own `examples`, which until now were the only way to give a
-  default, so they still count (a later release may stop that; write `default:` for a value
-  every placement should get);
-- else nothing. A prop-def's examples never seed a placement, unless the prop is required: a
-  required prop still falls back to its examples so SDC never gets it empty.
+- **`examples`** fill the library and SDC previews, `drush neo:alchemist:render` and the
+  generator's scaffolding. They never reach a placement.
+- **`default`** (the JSON Schema keyword, on a component prop or a prop-def) is what a
+  placement starts with: live, in the editor canvas, and when an editor first adds a
+  component. Without one, the prop starts empty.
 
-The style prop-defs (scheme, `style_toggle`, containment, spacing, gap, text align, text size,
-heading size) carry a `default` equal to their old example, so styles start where they did. An
-author's examples still beat a prop-def's default, at the top level and for a child the parent's
-examples fill (a heading example sizing its title `xl` stays `xl`). `examples: []` on an
-optional image or link is no longer needed to keep the placeholder off live pages.
+Two things keep their examples: a **required** prop (so SDC never gets it empty), and a child
+whose value its parent supplies (a heading's `default` sizing its title, a list's `default`
+rows). The style prop-defs (scheme, `style_toggle`, containment, spacing, gap, text align, text
+size, heading size) and neo_animate's animate props carry a `default` equal to their old
+example, so a style prop without examples of its own starts where it did.
 
-A module whose prop-def examples were meant as a default should add `default:` with the same
-value (neo_animate's animate props have).
+### Upgrading from 2.x
+
+Any prop whose author `examples` were meant as a default needs a `default:`. Most sites have
+plenty: style props (an `animate` effect, a hero `height`, a `spacing`), fixed alt texts,
+anchors, fixed links. Before deploying 3.0:
+
+1. Update locally and run **`drush neo:alchemist:defaults`**. It resolves every placement on the
+   site (entity layouts, field default layouts, Alchemist blocks) under the 2.x rule and the
+   3.0 one and lists each component prop whose value changes: how many placements, a sample
+   page, and whether the value looks like scaffolding.
+2. **`drush neoa-defaults --styles`** writes `default:` (the example's value) into the yml of
+   every style prop listed. **`--fix=<sdc>.<prop>,...`** does the same for the content props you
+   name, e.g. `--fix=front:header.logo,front:timeline_s2.anchor`. The line goes beside
+   `examples:`; nothing else in the file changes.
+3. Leave scaffolding (placehold.co, "Example title", lorem ipsum) alone: losing it is the point.
+   Fix the placements that should have had real content instead.
+4. `drush cr`, run the report again until it lists only what you mean to lose, then commit the
+   theme's ymls with the update.
 
 ## Load more for swap components
 

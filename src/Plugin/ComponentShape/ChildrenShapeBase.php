@@ -86,7 +86,8 @@ abstract class ChildrenShapeBase extends ComponentShapePluginBase implements Com
               // This is to ensure that the required property has a value.
               $defaultValue = $this->getDefaultFieldItemValue();
               $prop['examples'] = !is_null($delta) ? $defaultValue[$delta][$propName] ?? [] : $defaultValue[$propName] ?? [];
-              unset($prop['examples_from_def'], $prop['default']);
+              $prop['examples_supplied'] = TRUE;
+              unset($prop['examples_from_def'], $prop['default'], $prop['default_from_def']);
             }
           }
         }
@@ -118,9 +119,9 @@ abstract class ChildrenShapeBase extends ComponentShapePluginBase implements Com
    * A child takes what this shape supplies (its value, then its starting
    * value) before anything its own schema holds. What is supplied already
    * went through the precedence at this level, so it stands as the child's
-   * starting value: the child's prop-def default must not replace it (an
-   * author's heading example sizing the title `xl` would become `md`), and
-   * its examples are no longer a prop-def's.
+   * starting value: marked `examples_supplied`, it is the one kind of example
+   * a placement starts from, and the child's own default must not replace
+   * it (a heading whose default sizes the title `xl` would become `md`).
    *
    * @param array $prop
    *   The child's schema, updated in place.
@@ -132,7 +133,8 @@ abstract class ChildrenShapeBase extends ComponentShapePluginBase implements Com
   protected function setChildExamples(array &$prop, mixed $supplied): void {
     if ($supplied !== NULL) {
       $prop['examples'] = $supplied;
-      unset($prop['examples_from_def'], $prop['default']);
+      $prop['examples_supplied'] = TRUE;
+      unset($prop['examples_from_def'], $prop['default'], $prop['default_from_def']);
       return;
     }
     $prop['examples'] = $prop['examples'] ?? [];

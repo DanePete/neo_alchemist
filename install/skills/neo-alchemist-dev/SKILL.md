@@ -191,18 +191,20 @@ Mechanics the "Where to add X" bullet doesn't cover:
   missing required prop.
 - `default` fills only when the value is *the untouched schema example* or empty — a
   builder's default supersedes the author's placeholder but never a provider's value.
-- **Examples vs `default`: where a value starts.** `getDefaultSchemaValue()` →
+- **Examples vs `default`: where a value starts (3.0).** `getDefaultSchemaValue()` →
   `resolveSeed()`. Outside a placement (bare `Component`: library/SDC previews, CLI render):
   `examples`, else `default`. In a placement (any `ComponentInstanceInterface`: entity, field
-  default layout, block, live or editor canvas): `default`, else the author's own `examples`,
-  else nothing; a prop-def's examples never seed it unless the prop is required.
-  `alterProp()` records the provenance before merging: a prop whose examples came from its
-  prop-def gets `examples_from_def`, and an author who wrote examples but no `default` does not
-  get the def's `default` (their examples are still their default). Children follow
-  `ChildrenShapeBase::getSeedForChildren()` / `setChildExamples()`: what a parent supplies
-  stands as the child's start, beating the child's prop-def default (a heading example's
-  `size: xl`). `ArrayShape` tops example rows up with each child's own seed. Style prop-defs
-  carry `default` (= their old example). Pinned by `PlaceholderExamplesTest`.
+  default layout, block, live or editor canvas, new or saved): `default`, else nothing; a
+  required prop keeps its `examples`, and so does a child whose examples its parent supplied
+  (`examples_supplied`, set by `ChildrenShapeBase::setChildExamples()`: the only channel by
+  which a parent's resolved value, providers included, reaches a child that resolves itself,
+  such as a provider-bound heading title on its default option). `alterProp()` marks
+  provenance (`examples_from_def`, `default_from_def`) for the 2.x rule, which only
+  `ExampleSeedRule::legacy()` evaluates, for `drush neo:alchemist:defaults`
+  (`ExampleDefaultsReport` + `ComponentYmlDefaultWriter`). ⚠ To see what renders, build nested
+  shapes first (`getPropShapesAll(NULL, TRUE)`, as `ComponentTreeHydrated` does): building a
+  child can feed its seed into the parent's value, so `getPropValues()` alone can differ from
+  the page. Pinned by `PlaceholderExamplesTest`, `ComponentYmlDefaultWriterTest`.
 - `provideOverrideValue()` carries authored content; **no shipped plugin implements it**,
   and `ComponentValueProcessingModeScopeTest` fails if one appears.
 - A plugin that stores configuration must declare
@@ -551,6 +553,8 @@ Prefer these over grepping the shape/definition code:
 `drush neo:alchemist:shapes [name]` · `neo:alchemist:info <id>` ·
 `neo:alchemist:components` · `neo:alchemist:validate <id>` ·
 `neo:alchemist:render <id> [--live] [--scheme=<id>] [--html]` ·
+`neo:alchemist:defaults [--component] [--styles] [--fix=<sdc>.<prop>,...]` (the 3.0 migration:
+props whose placements took author examples, and writing their `default:`) ·
 `neo:alchemist:audit <id>|--all` (rendered-markup checks: heading levels, alt text, empty
 links/buttons/headings, from examples and without headings) ·
 `neo:alchemist:h1-report [--problems] [--all] [--sample=N]` (each Alchemist page's H1s and
