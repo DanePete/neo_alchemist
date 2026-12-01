@@ -10,6 +10,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Render\RenderContext;
 use Drupal\Core\Render\RendererInterface;
 use Drupal\neo_alchemist\Plugin\DataType\ComponentTreeStructure;
+use Drupal\neo_alchemist\Plugin\ComponentShape\SlugShape;
 use Drupal\neo_alchemist\Plugin\Field\FieldType\ComponentTreeItem;
 use Drupal\neo_alchemist\Shape\ComponentShapeStylePluginInterface;
 use Drupal\neo_alchemist\Shape\ExampleSeedRule;
@@ -60,8 +61,9 @@ final class ExampleDefaultsReport {
    * @return array<string, array>
    *   Rows keyed `<sdc id>.<prop>`: `sdc`, `prop`, `kind` (style|content),
    *   `placements` (int), `entries` (library entry ids), `sample` (label and
-   *   path of the first page), `scaffolding` (bool) and `example` (the value
-   *   placements took, abbreviated).
+   *   path of the first page), `scaffolding` (bool), `example` (the value the
+   *   first placement took under 2.x) and `now` (its value under 3.0), both
+   *   abbreviated.
    */
   public function collect(?string $sdcId = NULL, ?callable $progress = NULL): array {
     // One whole pass per rule, with caches cleared in between. Shapes and the
@@ -96,6 +98,7 @@ final class ExampleDefaultsReport {
           'sample' => $placement['label'],
           'scaffolding' => FALSE,
           'example' => $this->abbreviate($old),
+          'now' => $this->abbreviate($placement['values'][$prop] ?? NULL),
         ];
         $row['placements']++;
         $row['entries'][$placement['entry']] = $placement['entry'];
@@ -116,6 +119,8 @@ final class ExampleDefaultsReport {
   private function pass(?callable $progress): array {
     $placements = [];
     foreach ($this->sources() as $index => [$fieldNames, $load]) {
+      // Anchors are unique per page, and each entity is a page of its own.
+      SlugShape::resetSlugs();
       foreach ($this->resolve($load(), $fieldNames) as $key => $placement) {
         $placements["$index:$key"] = $placement;
       }
@@ -268,11 +273,17 @@ final class ExampleDefaultsReport {
   /**
    * Reduces resolved values to something that compares by content.
    *
-   * Markup, attributes and other objects become their string form.
+   * Markup, attributes and other objects become their string form, and a map's
+   * keys are sorted: the two rules can build the same value in a different
+   * key order, which is not a change anyone sees.
    */
   private function comparable(mixed $value): mixed {
     if (is_array($value)) {
-      return array_map([$this, 'comparable'], $value);
+      $value = array_map([$this, 'comparable'], $value);
+      if (!array_is_list($value)) {
+        ksort($value);
+      }
+      return $value;
     }
     if (is_object($value)) {
       return $value instanceof \Stringable ? (string) $value : get_class($value);

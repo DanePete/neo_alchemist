@@ -42,9 +42,11 @@ final class NeoAlchemistDefaultsCommands extends DrushCommands {
    * For each prop whose example was meant as a real default, `--fix` writes
    * `default:` (the example's value) into the component's yml, beside its
    * `examples:`, without reformatting the file. `--styles` does that for
-   * every style prop listed. Leave scaffolding alone: losing it is the point.
-   * Then clear caches, re-run the report, and commit the theme's ymls with
-   * the update.
+   * every style prop listed. `--fix` copies the whole example: when only part
+   * of an object was meant (a heading's size, an image's alt beside a
+   * placeholder src), write a partial `default:` by hand instead. Leave
+   * scaffolding alone: losing it is the point. Then clear caches, re-run the
+   * report, and commit the theme's ymls with the update.
    */
   #[CLI\Command(name: 'neo:alchemist:defaults', aliases: ['neoa-defaults'])]
   #[CLI\Option(name: 'component', description: 'Only this SDC, e.g. front:hero_s1.')]
@@ -55,7 +57,8 @@ final class NeoAlchemistDefaultsCommands extends DrushCommands {
     'kind' => 'Kind',
     'placements' => 'Placements',
     'scaffolding' => 'Scaffolding',
-    'example' => 'Value placements took',
+    'example' => 'Value in 2.x',
+    'now' => 'Value in 3.0',
     'sample' => 'Sample page',
     'entries' => 'Library entries',
   ])]
@@ -108,6 +111,7 @@ final class NeoAlchemistDefaultsCommands extends DrushCommands {
         'placements' => $row['placements'],
         'scaffolding' => $row['scaffolding'] ? 'yes' : '',
         'example' => $row['example'],
+        'now' => $row['now'],
         'sample' => $row['sample'],
         'entries' => implode(', ', $row['entries']),
       ];

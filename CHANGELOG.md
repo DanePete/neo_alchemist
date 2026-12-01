@@ -35,8 +35,10 @@ anchors, fixed links. Before deploying 3.0:
    page, and whether the value looks like scaffolding.
 2. **`drush neoa-defaults --styles`** writes `default:` (the example's value) into the yml of
    every style prop listed. **`--fix=<sdc>.<prop>,...`** does the same for the content props you
-   name, e.g. `--fix=front:header.logo,front:timeline_s2.anchor`. The line goes beside
-   `examples:`; nothing else in the file changes.
+   name, e.g. `--fix=front:search_list.label`. The line goes beside `examples:`; nothing else
+   in the file changes. It copies the whole example, so when only part of an object was meant
+   (a heading example's `size`, an image example's `alt` beside a placeholder `src`), write a
+   partial default by hand: `default: { size: 3xl }`, `default: { alt: 'Our logo' }`.
 3. Leave scaffolding (placehold.co, "Example title", lorem ipsum) alone: losing it is the point.
    Fix the placements that should have had real content instead.
 4. `drush cr`, run the report again until it lists only what you mean to lose, then commit the

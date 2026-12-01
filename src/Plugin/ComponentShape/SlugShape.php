@@ -66,6 +66,18 @@ class SlugShape extends ComponentShapePluginBase {
   }
 
   /**
+   * Forgets the slugs used so far.
+   *
+   * Uniqueness is per page, and a request renders one page, so nothing resets
+   * this in normal use. Code that renders several pages in one process (the
+   * defaults report) calls it between pages, or every page after the first
+   * gets `-2` anchors it does not have.
+   */
+  public static function resetSlugs(): void {
+    self::$slugs = [];
+  }
+
+  /**
    * {@inheritDoc}
    */
   public static function onGenerateTwig(NeoComponentTwig $twig) {
