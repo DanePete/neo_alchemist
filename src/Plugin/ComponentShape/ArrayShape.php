@@ -86,8 +86,17 @@ class ArrayShape extends ChildrenShapeBase implements ComponentShapeInterablePlu
       // supply defaults. If the array supplies the defaults, we merge in
       // the property defaults.
       if (!empty($this->schema['items']['properties'])) {
-        foreach ($this->schema['items']['properties'] as $propName => $prop) {
-          if ($prop['examples'] ?? FALSE) {
+        $properties = $this->schema['items']['properties'];
+        $required = $this->schema['items']['required'] ?? [];
+        foreach ($properties as $propName => $prop) {
+          // An example row is topped up with what the child itself starts
+          // from, by the same rule as any prop: in a placement never a
+          // prop-def's examples, which is how the author's example row, with
+          // no logo, got the image def's placehold.co one. A lone property is
+          // required by loadChildSchema(), so it keeps its examples.
+          $childRequired = count($properties) === 1 || in_array($propName, $required, TRUE);
+          $childSeed = $this->resolveSeed($prop, $childRequired);
+          if ($childSeed) {
             foreach ($examples as $delta => $example) {
               // Only an item that is itself a property map can be topped up
               // with a missing property. A scalar item belongs to a
@@ -99,7 +108,7 @@ class ArrayShape extends ChildrenShapeBase implements ComponentShapeInterablePlu
                 continue;
               }
               if (!isset($example[$propName])) {
-                $examples[$delta][$propName] = $prop['examples'];
+                $examples[$delta][$propName] = $childSeed;
               }
             }
           }
@@ -248,12 +257,13 @@ class ArrayShape extends ChildrenShapeBase implements ComponentShapeInterablePlu
       $schema['items']['required'][] = key($schema['items']['properties']);
     }
     // Merge in any examples set on array.
+    $examples = $this->getSeedForChildren();
     foreach ($schema['items']['properties'] as $propName => &$prop) {
       if ($this->isSingleProp()) {
-        $prop['examples'] = $defaultValue[$delta] ?? $schema['examples'][$delta] ?? $prop['examples'] ?? [];
+        $this->setChildExamples($prop, $defaultValue[$delta] ?? $examples[$delta] ?? NULL);
       }
       else {
-        $prop['examples'] = $defaultValue[$delta][$propName] ?? $schema['examples'][$delta][$propName] ?? $prop['examples'] ?? [];
+        $this->setChildExamples($prop, $defaultValue[$delta][$propName] ?? $examples[$delta][$propName] ?? NULL);
       }
     }
     return $schema['items'];

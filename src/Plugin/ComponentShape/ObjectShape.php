@@ -67,8 +67,9 @@ class ObjectShape extends ChildrenShapeBase implements ComponentShapeExpandedPlu
     // Merge in any examples to each property.
     if (!empty($schema['properties'])) {
       $value = $this->getDefaultValue();
+      $examples = $this->getSeedForChildren();
       foreach ($schema['properties'] as $propName => &$prop) {
-        $prop['examples'] = $value[$propName] ?? $schema['examples'][$propName] ?? $prop['examples'] ?? [];
+        $this->setChildExamples($prop, $value[$propName] ?? $examples[$propName] ?? NULL);
       }
     }
     return $schema;

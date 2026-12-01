@@ -1,5 +1,38 @@
 # Changelog
 
+## Examples fill previews; `default` is what a placement starts with
+
+**A prop can declare `default`, and a placement no longer starts from a prop-def's examples.**
+`examples` used to do two jobs: sample content for previews, and the value every placement
+started from. So a placement showed the examples wherever it stored nothing: a prop added to a
+component after the page was saved (every existing page got it), an image an editor saved
+while it was still on its default, a library entry's prop that nothing binds. For a prop with
+no examples of its own those came from its prop-def, which for content props is scaffolding: a
+placehold.co image, an "Example supertitle / title / subtitle" heading, lorem ipsum, a link
+titled "Example title" to "/". On one site that put placeholder photos on a live leadership
+page.
+
+The two jobs are now separate. `examples` fill the library and SDC previews and
+`drush neo:alchemist:render`. **`default`** (the JSON Schema keyword, on a component prop or a
+prop-def) is what a placement (on an entity, in a field's default layout, in a block, live or in
+the editor canvas) starts with. In a placement:
+
+- `default`, when the prop or its prop-def declares one;
+- else the component author's own `examples`, which until now were the only way to give a
+  default, so they still count (a later release may stop that; write `default:` for a value
+  every placement should get);
+- else nothing. A prop-def's examples never seed a placement, unless the prop is required: a
+  required prop still falls back to its examples so SDC never gets it empty.
+
+The style prop-defs (scheme, `style_toggle`, containment, spacing, gap, text align, text size,
+heading size) carry a `default` equal to their old example, so styles start where they did. An
+author's examples still beat a prop-def's default, at the top level and for a child the parent's
+examples fill (a heading example sizing its title `xl` stays `xl`). `examples: []` on an
+optional image or link is no longer needed to keep the placeholder off live pages.
+
+A module whose prop-def examples were meant as a default should add `default:` with the same
+value (neo_animate's animate props have).
+
 ## Load more for swap components
 
 **A "Load more" control can append the next page instead of replacing the results.** Mark the

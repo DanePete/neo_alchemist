@@ -1,0 +1,81 @@
+$schema: 'https://git.drupalcode.org/project/drupal/-/raw/10.1.x/core/modules/sdc/src/metadata.schema.json'
+name: 'NA placeholder probe'
+description: >
+  Props whose examples come from their prop-def (photo, body, title, cta: a
+  placement must not start from them), beside an author's own examples
+  (authored_photo, centered, sized: still a placement's start), an author's
+  explicit empty list (empty_photo), an author's `default` beside examples
+  (labelled), a style that starts from its prop-def's `default` (align), a
+  required prop (required_photo) and a list whose example row lacks a child
+  that has only prop-def examples (rows[].logo).
+status: stable
+neo: true
+props:
+  type: object
+  required:
+    - required_photo
+  properties:
+    photo:
+      type: image
+      title: Photo
+    body:
+      type: markup
+      title: Body
+      # A format the kernel test has, so the markup really renders.
+      text_format: plain_text
+    title:
+      type: heading
+      title: Title
+    cta:
+      type: link
+      title: Call to action
+    authored_photo:
+      type: image
+      title: 'Authored photo'
+      examples:
+        src: 'https://example.com/authored.png'
+        alt: 'AUTHORED ALT'
+        width: 40
+        height: 30
+    empty_photo:
+      type: image
+      title: 'Empty photo'
+      examples: []
+    align:
+      type: text_align
+      title: Align
+    centered:
+      type: text_align
+      title: Centered
+      examples:
+        - center
+    sized:
+      type: heading
+      title: Sized
+      examples:
+        title: 'SIZED TITLE'
+        size: xl
+    labelled:
+      type: string
+      title: Labelled
+      examples:
+        - 'EXAMPLE LABEL'
+      default: 'DEFAULT LABEL'
+    required_photo:
+      type: image
+      title: 'Required photo'
+    rows:
+      type: array
+      title: Rows
+      examples:
+        -
+          label: 'EXAMPLE ROW'
+      items:
+        type: object
+        properties:
+          logo:
+            type: image
+            title: Logo
+          label:
+            type: string
+            title: Label

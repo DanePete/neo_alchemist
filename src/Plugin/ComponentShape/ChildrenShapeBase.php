@@ -86,6 +86,7 @@ abstract class ChildrenShapeBase extends ComponentShapePluginBase implements Com
               // This is to ensure that the required property has a value.
               $defaultValue = $this->getDefaultFieldItemValue();
               $prop['examples'] = !is_null($delta) ? $defaultValue[$delta][$propName] ?? [] : $defaultValue[$propName] ?? [];
+              unset($prop['examples_from_def'], $prop['default']);
             }
           }
         }
@@ -93,6 +94,48 @@ abstract class ChildrenShapeBase extends ComponentShapePluginBase implements Com
       $this->childSchema[$delta] = $childSchema;
     }
     return $this->childSchema[$delta];
+  }
+
+  /**
+   * This shape's starting value, as a source for its children's.
+   *
+   * Read straight from the schema (not ::getDefaultSchemaValue(), which an
+   * array overrides to top its rows up), by the same rule, so a child is not
+   * handed what the parent itself would not start from.
+   *
+   * @return mixed
+   *   The starting value, or an empty array.
+   *
+   * @see ::resolveSeed()
+   */
+  protected function getSeedForChildren(): mixed {
+    return $this->resolveSeed($this->getSchema(), $this->isRequired()) ?? [];
+  }
+
+  /**
+   * Gives a child what this shape supplies for it, ahead of its own seed.
+   *
+   * A child takes what this shape supplies (its value, then its starting
+   * value) before anything its own schema holds. What is supplied already
+   * went through the precedence at this level, so it stands as the child's
+   * starting value: the child's prop-def default must not replace it (an
+   * author's heading example sizing the title `xl` would become `md`), and
+   * its examples are no longer a prop-def's.
+   *
+   * @param array $prop
+   *   The child's schema, updated in place.
+   * @param mixed $supplied
+   *   What this shape supplies for the child, NULL for nothing.
+   *
+   * @see ::resolveSeed()
+   */
+  protected function setChildExamples(array &$prop, mixed $supplied): void {
+    if ($supplied !== NULL) {
+      $prop['examples'] = $supplied;
+      unset($prop['examples_from_def'], $prop['default']);
+      return;
+    }
+    $prop['examples'] = $prop['examples'] ?? [];
   }
 
   /**

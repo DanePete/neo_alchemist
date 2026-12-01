@@ -860,6 +860,8 @@ scheme:
   description: The color scheme of the component.
   type: string
   examples: default
+  # What a placement starts with. `examples` only fill previews.
+  default: default
 
 image_size:
   title: Image Size
@@ -875,12 +877,16 @@ style_toggle:
   description: An on/off presentation setting, shown as a checkbox on the Style tab.
   type: boolean
   examples: false
+  # What a placement starts with. `examples` only fill previews.
+  default: false
 
 containment:
   title: Containment
   description: The horizontal size of the component.
   type: style
   examples: lg
+  # What a placement starts with. `examples` only fill previews.
+  default: lg
   styles:
     xs:
       label: Extra Small
@@ -903,6 +909,8 @@ spacing:
   description: The spacing of the component.
   type: style
   examples: md
+  # What a placement starts with. `examples` only fill previews.
+  default: md
   apply: true
   styles:
     xs:
@@ -932,6 +940,8 @@ gap:
   description: The gap between this component and others above or below it.
   type: style
   examples: auto
+  # What a placement starts with. `examples` only fill previews.
+  default: auto
   apply: true
   styles:
     auto:
@@ -955,6 +965,8 @@ text_align:
   description: The alignment of the text.
   type: style
   examples: left
+  # What a placement starts with. `examples` only fill previews.
+  default: left
   styles:
     left:
       label: Left
@@ -971,6 +983,8 @@ text_size:
   description: The size of the text.
   type: style
   examples: md
+  # What a placement starts with. `examples` only fill previews.
+  default: md
   styles:
     sm:
       label: Small
@@ -993,6 +1007,8 @@ heading_size:
   description: The size of the heading.
   type: style
   examples: md
+  # What a placement starts with. `examples` only fill previews.
+  default: md
   styles:
     xs:
       label: Extra Small

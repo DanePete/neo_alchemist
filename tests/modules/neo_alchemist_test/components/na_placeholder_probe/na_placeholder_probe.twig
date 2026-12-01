@@ -1,0 +1,14 @@
+{#
+  Prints every value so a test can grep the markup for placeholders.
+#}
+<div{{ attributes }}>
+  {% if photo %}<img class="photo" src="{{ photo.src }}" alt="{{ photo.alt }}">{% endif %}
+  {% if authored_photo %}<img class="authored" src="{{ authored_photo.src }}" alt="{{ authored_photo.alt }}">{% endif %}
+  {% if required_photo %}<img class="required" src="{{ required_photo.src }}" alt="">{% endif %}
+  {% if title %}<h2>{{ title.supertitle }} {{ title.title }} {{ title.subtitle }}</h2>{% endif %}
+  {% if body %}<div class="body">{{ body }}</div>{% endif %}
+  {% if cta and cta.title %}<a href="{{ cta.uri }}">{{ cta.title }}</a>{% endif %}
+  {% for row in rows %}
+    <p class="row">{% if row.logo %}<img class="logo" src="{{ row.logo.src }}" alt="">{% endif %}{{ row.label }}</p>
+  {% endfor %}
+</div>

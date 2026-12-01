@@ -27,7 +27,18 @@ use Drupal\Core\Plugin\Factory\ContainerFactory;
  *     format: STRING
  *     pattern: STRING
  *     examples: ARRAY
+ *     default: MIXED
  * @endcode
+ *
+ * `examples` fill previews only: a prop that takes its examples from a def
+ * shows them in the library and SDC previews, and a placement never starts
+ * from them (a required prop excepted). `default`, the JSON Schema keyword,
+ * is what a placement starts with. Give a def a `default` only when its value
+ * is one every placement should get, as the style defs' are (spacing `md`,
+ * scheme `default`); content defs (a placeholder image, "Example title") have
+ * none.
+ *
+ * @see \Drupal\neo_alchemist\Shape\ComponentShapePluginBase::getDefaultSchemaValue()
  *
  * @see \Drupal\neo_alchemist\PropDefDefault
  * @see \Drupal\neo_alchemist\PropDefInterface

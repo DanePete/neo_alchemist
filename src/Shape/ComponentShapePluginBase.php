@@ -35,6 +35,7 @@ use Drupal\Core\TypedData\DataDefinitionInterface;
 use Drupal\Core\TypedData\DataReferenceDefinitionInterface;
 use Drupal\Core\TypedData\TypedDataManagerInterface;
 use Drupal\neo_alchemist\ComponentEntityInterface;
+use Drupal\neo_alchemist\ComponentInstanceInterface;
 use Drupal\neo_alchemist\ComponentInterface;
 use Drupal\neo_alchemist\Drush\Generators\NeoComponentPropGeneratorInterface;
 use Drupal\neo_alchemist\Drush\Generators\NeoComponentTwig;
@@ -2167,9 +2168,71 @@ abstract class ComponentShapePluginBase extends PluginBase implements ComponentS
 
   /**
    * {@inheritDoc}
+   *
+   * The value this prop starts from, before providers and stored values.
+   *
+   * `examples` and `default` are two different things. Examples are sample
+   * content for previews; `default` (the JSON Schema keyword) is what a
+   * placement starts with. Outside a placement (the library and SDC previews,
+   * the CLI render) this is the examples, else the default. In a placement it
+   * is the default, else the examples when the author wrote them (an author's
+   * examples were the only way to give a default before `default` existed, so
+   * they still count), else nothing: a prop-def's examples are scaffolding
+   * (a placehold.co image, "Example title", lorem ipsum), and a placement that
+   * stored nothing for the prop (added after it was saved, an image left on
+   * its default, an unbound library entry prop) used to render them.
+   *
+   * A required prop keeps its examples either way, so SDC is never handed it
+   * empty.
+   *
+   * @see \Drupal\neo_alchemist\ComponentPluginManager::alterProp()
    */
   public function getDefaultSchemaValue(): mixed {
-    return $this->schema['examples'] ?? [];
+    return $this->resolveSeed($this->schema, $this->isRequired()) ?? [];
+  }
+
+  /**
+   * Resolves the starting value a schema gives, by the rule above.
+   *
+   * Shared with children-bearing shapes, which read a child's schema before
+   * the child shape exists.
+   *
+   * @param array $schema
+   *   The prop's schema, as altered by ComponentPluginManager::alterProp().
+   * @param bool $required
+   *   Whether the prop is required.
+   *
+   * @return mixed
+   *   The starting value, or NULL for none.
+   *
+   * @see ::getDefaultSchemaValue()
+   */
+  protected function resolveSeed(array $schema, bool $required): mixed {
+    if (!$this->isPlacement()) {
+      return $schema['examples'] ?? $schema['default'] ?? NULL;
+    }
+    if (array_key_exists('default', $schema)) {
+      return $schema['default'];
+    }
+    if (!empty($schema['examples_from_def']) && !$required) {
+      return NULL;
+    }
+    return $schema['examples'] ?? NULL;
+  }
+
+  /**
+   * Whether this shape renders a placement rather than a bare component.
+   *
+   * Every placement (on an entity, in a field's default layout, in a block)
+   * is a component instance, live or in the editor canvas, so the editor
+   * shows what the page will. A bare component is the library entry itself,
+   * as previews and the CLI render build it.
+   *
+   * @return bool
+   *   TRUE inside a placement.
+   */
+  protected function isPlacement(): bool {
+    return $this->component instanceof ComponentInstanceInterface;
   }
 
   /**
