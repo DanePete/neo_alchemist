@@ -1,5 +1,21 @@
 # Changelog
 
+## validate checks `examples` and `default` against what they do in 3.0
+
+`drush neo:alchemist:validate` warned on every prop without `examples` that "the editor preview
+and defaults will be empty". In 3.0 neither half holds: defaults never come from examples, and a
+content prop without examples of its own previews its prop-def's placeholder. It also warned on
+an explicit `examples: []`, which is how an author says "nothing".
+
+The check is now a linter (`ExampleDefaultLinter`, tagged `neo_alchemist.component_linter`):
+
+- **No examples:** warned only when the preview really is empty (no author examples and none
+  from the prop-def). `examples: []` is never reported.
+- **New:** a style prop whose author example is not what new placements start from: "its
+  example `fade_up` only fills previews; new placements start from `none`", with the
+  `drush neo:alchemist:defaults --fix=<sdc>.<prop>` that writes `default:`. Content props are
+  not checked for a missing default: their examples are meant as sample copy.
+
 ## A single-value media list written in code shows its images
 
 **A list whose items are one shape (`items: {type: image}`) and that code wrote without an
@@ -52,7 +68,11 @@ anchors, fixed links. Before deploying 3.0:
    partial default by hand: `default: { size: 3xl }`, `default: { alt: 'Our logo' }`.
 3. Leave scaffolding (placehold.co, "Example title", lorem ipsum) alone: losing it is the point.
    Fix the placements that should have had real content instead.
-4. `drush cr`, run the report again until it lists only what you mean to lose, then commit the
+4. The report only sees placements that exist. Run **`drush neo:alchemist:validate --all`** too:
+   it warns for every style prop whose example is not what a *new* placement would start from
+   (an `animate: fade_up` example on a prop-def whose default is `none`, a hero `height` with
+   no default at all), with the `--fix` that writes it.
+5. `drush cr`, run the report again until it lists only what you mean to lose, then commit the
    theme's ymls with the update.
 
 ## Load more for swap components

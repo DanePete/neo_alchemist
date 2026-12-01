@@ -133,6 +133,11 @@ services:
     arguments:
       - !tagged_iterator neo_alchemist.component_linter
   Drupal\neo_alchemist\Lint\ComponentLinters: '@neo_alchemist.component_linters'
+  # neo_alchemist's own: examples fill previews, `default` starts placements.
+  neo_alchemist.example_default_linter:
+    class: Drupal\neo_alchemist\Lint\ExampleDefaultLinter
+    tags:
+      - { name: neo_alchemist.component_linter }
 
   # Finds placements whose component no longer exists. A diff over
   # ComponentUsage rather than another sweep of its own.

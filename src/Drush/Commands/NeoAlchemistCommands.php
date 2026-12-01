@@ -335,7 +335,7 @@ final class NeoAlchemistCommands extends DrushCommands {
       }
     }
 
-    // Per-prop checks: valid type + examples present.
+    // Per-prop checks: valid type.
     $props = $def['props']['properties'] ?? [];
     $declared = [];
     foreach ($props as $name => $prop) {
@@ -348,12 +348,8 @@ final class NeoAlchemistCommands extends DrushCommands {
       if ($types && $unknown) {
         $errors[] = sprintf('Prop `%s` uses unknown type(s): %s. Run `drush neo:alchemist:shapes`.', $name, implode(', ', $unknown));
       }
-      // A region is filled with components in the editor; there is no value
-      // an example could give it, so it is not asked for one.
-      $isRegion = ($prop['ref'] ?? NULL) === 'region';
-      if (!$isRegion && (!array_key_exists('examples', $prop) || $prop['examples'] === [] || $prop['examples'] === NULL)) {
-        $warnings[] = sprintf('Prop `%s` has no `examples` — the editor preview and defaults will be empty.', $name);
-      }
+      // Whether a prop's examples and default do what the author meant is
+      // ExampleDefaultLinter's job, run below with the other linters.
     }
     if ($declared) {
       $oks[] = sprintf('%d prop(s) declared with known types.', count($declared));
