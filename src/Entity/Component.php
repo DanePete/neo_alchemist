@@ -335,8 +335,8 @@ class Component extends ConfigEntityBase implements ComponentInterface {
    * rejects, and a cloned object would still carry the source's memoised
    * prop shapes, slots and filters, each bound to the source. The duplicate
    * resolves its own from the copied settings instead. It carries no id:
-   * save() gives every new component a unique one from its SDC name
-   * (`hero_s2_3`).
+   * the clone form asks for one, and save() gives a new component without
+   * one a unique id from its SDC name (`hero_s2_3`).
    *
    * The thumbnail is a neo_config_file parented to the source and named
    * after it; carrying the reference over would let a save of the duplicate
@@ -1507,7 +1507,9 @@ class Component extends ConfigEntityBase implements ComponentInterface {
    * {@inheritdoc}
    */
   public function save() {
-    if ($this->isNew()) {
+    // An id the caller chose (the add form's machine name) is kept; only a
+    // new component without one gets a generated id from its SDC name.
+    if ($this->isNew() && ($this->id() ?? '') === '') {
       $this->set('id', $this->getUniqueId());
     }
     return parent::save();
@@ -1794,27 +1796,29 @@ class Component extends ConfigEntityBase implements ComponentInterface {
   /**
    * Generates a unique machine name for a component.
    *
+   * The SDC's machine name when it is free, else the first free
+   * `<name>_N`. Only that name and its numbered variants count as taken:
+   * `hero_s1_dark` does not block `hero_s1`.
+   *
    * @return string
    *   Returns the unique name.
    */
   public function getUniqueId() {
     $parts = explode(':', $this->getComponentId());
     $suggestion = $parts[1];
-    // Get all the blocks which starts with the suggested machine name.
-    $query = $this->entityTypeManager()->getStorage('neo_component')->getQuery();
-    $query->condition('id', $suggestion, 'CONTAINS');
-    $item_ids = $query->accessCheck(FALSE)->execute();
-
-    $item_ids = array_map(function ($item_id) {
-      $parts = explode('.', $item_id);
-      return end($parts);
-    }, $item_ids);
+    $taken = $this->entityTypeManager()->getStorage('neo_component')
+      ->getQuery()
+      ->condition('id', $suggestion, 'STARTS_WITH')
+      ->accessCheck(FALSE)
+      ->execute();
+    $pattern = '/^' . preg_quote($suggestion, '/') . '(_\d+)?$/';
+    $taken = preg_grep($pattern, $taken);
 
     // Iterate through potential IDs until we get a new one. E.g.
     // 'plugin', 'plugin_2', 'plugin_3', etc.
     $count = 1;
     $machine_default = $suggestion;
-    while (in_array($machine_default, $item_ids)) {
+    while (in_array($machine_default, $taken, TRUE)) {
       $machine_default = $suggestion . '_' . ++$count;
     }
     return $machine_default;

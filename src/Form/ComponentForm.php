@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\neo_alchemist\Form;
 
+use Drupal\Core\Config\Entity\ConfigEntityStorage;
 use Drupal\Core\Entity\ContentEntityTypeInterface;
 use Drupal\Core\Entity\EntityForm;
 use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
@@ -104,6 +105,22 @@ class ComponentForm extends EntityForm {
       '#maxlength' => 255,
       '#default_value' => $this->entity->isNew() ? $component['name'] : $this->entity->label(),
       '#required' => TRUE,
+    ];
+
+    // The id is config: it shows in exports, usage pages and code, so ask
+    // for it rather than leave a second entry as `<sdc>_2`. Prefilled with
+    // the free suggestion, so accepting the form as is still works.
+    $form['id'] = [
+      '#type' => 'machine_name',
+      '#default_value' => $this->entity->isNew()
+        ? $this->entity->getUniqueId()
+        : $this->entity->id(),
+      '#maxlength' => ConfigEntityStorage::MAX_ID_LENGTH,
+      '#machine_name' => [
+        'exists' => [$this, 'exists'],
+        'source' => ['label'],
+      ],
+      '#disabled' => !$this->entity->isNew(),
     ];
 
     $entity_types = $this->entityTypeManager->getDefinitions();
@@ -226,6 +243,24 @@ class ComponentForm extends EntityForm {
     );
     $form_state->setRedirectUrl($this->entity->toUrl());
     return $result;
+  }
+
+  /**
+   * Machine name callback: whether a component already uses the id.
+   *
+   * @param string $id
+   *   The machine name to check.
+   *
+   * @return bool
+   *   TRUE when a component with this id exists.
+   */
+  public function exists(string $id): bool {
+    return (bool) $this->entityTypeManager->getStorage('neo_component')
+      ->getQuery()
+      ->condition('id', $id)
+      ->accessCheck(FALSE)
+      ->count()
+      ->execute();
   }
 
   /**

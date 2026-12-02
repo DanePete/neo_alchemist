@@ -619,13 +619,14 @@ finished — not after each edit. `--order-by=defects` needs the site's
   `Component::save()` regenerates `expression`/`schema` from the live SDC, so
   checked-in config drifts. `description` is a non-nullable string and will not
   default from the SDC definition.
-- **`Component::save()` re-derives a NEW entity's id** from its SDC id
-  (`getUniqueId()`), so the `'id' => …` you passed to `create()` is *not* the id it
-  lands on when something already owns that name — a second component on the same SDC
-  becomes `<sdc>_2`. Read `$component->id()` back before addressing its config. Writing
+- **A new entity's id: the one you set, else generated.** `Component::save()` keeps an
+  `'id' => …` passed to `create()` (the add and clone forms set it from their machine name
+  field); only a new component with no id gets `getUniqueId()`: the SDC name, else the first
+  free `<sdc>_N`. Setting an id another component owns throws on save ("already exists").
+  Without an id, read `$component->id()` back before addressing its config. Writing
   `getEditable('neo_alchemist.neo_component.<assumed id>')` instead mints a config
   object with no `id` key, and the next `$storage->load()` dies with
-  `EntityMalformedException: The entity does not have an ID.` — which reads as storage
+  `EntityMalformedException: The entity does not have an ID.`, which reads as storage
   corruption, not as a wrong name.
 - **Authored values without a host entity:** a config-scope `Component` with
   `setPreview(TRUE)` + `setPreviewValues(['props' => [<prop> => ['ref','value','options']]])`.

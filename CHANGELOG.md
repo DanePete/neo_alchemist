@@ -1,5 +1,19 @@
 # Changelog
 
+## Name a library entry when you create it
+
+A second library entry for the same SDC was saved as `<sdc>_2`, with no way to choose the id. The
+id is config: it shows in exports, usage pages and code, so the suffix stuck until someone ran
+`drush neo:alchemist:rename`.
+
+- **The add and clone forms ask for a machine name,** prefilled with the free suggestion
+  (`galleria_grid`, then `galleria_grid_2`), editable before save and locked after.
+- **`Component::save()` keeps an id the caller set** on a new component. Only a new component
+  without one gets a generated id, so code and Drush that create entries without an id behave
+  as before. Code that set an id and relied on save() replacing it now keeps that id.
+- The suggestion only counts the SDC name and its `_N` variants as taken: `hero_s1_dark` no
+  longer weighs on `hero_s1`.
+
 ## validate checks `examples` and `default` against what they do in 3.0
 
 `drush neo:alchemist:validate` warned on every prop without `examples` that "the editor preview
