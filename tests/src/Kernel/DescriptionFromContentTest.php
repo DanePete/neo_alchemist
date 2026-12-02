@@ -5,16 +5,17 @@ declare(strict_types=1);
 namespace Drupal\Tests\neo_alchemist\Kernel;
 
 use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\Core\Render\Markup;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\neo_alchemist\Plugin\DataType\ComponentTreeStructure;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * [neo:description] falls back to the first rich text of the component tree.
+ * The [neo:description] token falls back to the tree's first rich text.
  *
- * neo_alchemist_neo_token_description_alter() describes an entity by the
- * first filled rich-text prop of a published component, in reading order,
- * cut at 160 characters. It must never describe a page by a component's
+ * The neo_alchemist_neo_token_description_alter() hook describes an entity by
+ * the first filled rich-text prop of a published component, in reading
+ * order, cut at 160 characters. It must never describe a page by a component's
  * example text — the value an unset prop reports.
  *
  * @see neo_alchemist_neo_token_description_alter()
@@ -91,7 +92,7 @@ class DescriptionFromContentTest extends HybridFieldKernelTestBase {
   /**
    * Long text is cut at 160 characters on a word boundary.
    */
-  public function testLongTextIsCutOnAWord(): void {
+  public function testLongTextIsCutAtWordBoundary(): void {
     $words = trim(str_repeat('furnace repair ', 20));
     $entity = $this->entityWithTree([
       'long' => ['na_markup', $this->markupProps("<p>$words</p>")],
@@ -114,6 +115,29 @@ class DescriptionFromContentTest extends HybridFieldKernelTestBase {
 
     $this->config('neo_alchemist.settings')->set('description_from_content', FALSE)->save();
     $this->assertNull($this->describe($entity));
+  }
+
+  /**
+   * A resolved value that is not a string still reads as text, or as none.
+   *
+   * On jost a description bound to an empty entity field with the `block`
+   * mode resolved to `[]`, and casting it raised "Array to string
+   * conversion" on every page that walked it.
+   */
+  public function testResolvedValuesOfEveryShapeReadAsText(): void {
+    $this->assertSame('', neo_alchemist_description_value_text([]));
+    $this->assertSame('', neo_alchemist_description_value_text(NULL));
+    $this->assertSame('', neo_alchemist_description_value_text(new \stdClass()));
+    $this->assertSame('Plain', neo_alchemist_description_value_text('<p>Plain</p>'));
+    $this->assertSame('Stored', neo_alchemist_description_value_text([
+      'value' => '<p>Stored</p>',
+      'format' => 'basic_html',
+    ]));
+    $this->assertSame('Render', neo_alchemist_description_value_text([
+      '#type' => 'processed_text',
+      '#text' => '<p>Render</p>',
+    ]));
+    $this->assertSame('Markup', neo_alchemist_description_value_text(Markup::create('<p>Markup</p>')));
   }
 
   /**

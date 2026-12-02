@@ -1,5 +1,14 @@
 # Changelog
 
+## Page descriptions no longer warn on a rich-text prop that resolves to nothing
+
+`[neo:description]` falls back to a page's first rich text. When a rich-text prop stored text
+but resolved to an array, such as a description bound to an empty entity field with the `block`
+mode (`[]`), building the description raised "Warning: Array to string conversion in
+neo_alchemist_description_find()". The warning showed on every page that walked such an entity
+(seen on jost). A resolved array now yields its `#text`, `value` or `#markup`, and anything else
+that is not text is passed over (`neo_alchemist_description_value_text()`).
+
 ## The `base` palette is `neutral` (with neo_color 2.0)
 
 neo_color 2.0 renamed its `base` palette and scheme role to `neutral`, and generates no `base-*`

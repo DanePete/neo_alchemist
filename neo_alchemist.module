@@ -1074,7 +1074,7 @@ function neo_alchemist_description_find(ComponentTreeItem $item, string $parentU
       if (!is_scalar($stored) || trim((string) $stored) === '') {
         continue;
       }
-      $text = neo_alchemist_description_text((string) $shape->getValue());
+      $text = neo_alchemist_description_value_text($shape->getValue());
       if ($text !== '') {
         return $text;
       }
@@ -1085,6 +1085,30 @@ function neo_alchemist_description_find(ComponentTreeItem $item, string $parentU
     }
   }
   return '';
+}
+
+/**
+ * The visible text of a resolved rich-text prop value, for a description.
+ *
+ * A resolved value is usually a string, but a value provider can hand back
+ * an array: an entity field bound with the `block` mode returns `[]` when the
+ * field is empty, whatever the instance stores. Casting that to a string
+ * raised "Array to string conversion" on every page that walked it.
+ *
+ * @param mixed $value
+ *   The prop's resolved value.
+ *
+ * @return string
+ *   The text, or '' when the value holds none.
+ */
+function neo_alchemist_description_value_text(mixed $value): string {
+  if (is_array($value)) {
+    $value = $value['#text'] ?? $value['value'] ?? $value['#markup'] ?? '';
+  }
+  if (!is_scalar($value) && !$value instanceof \Stringable) {
+    return '';
+  }
+  return neo_alchemist_description_text((string) $value);
 }
 
 /**
