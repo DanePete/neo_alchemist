@@ -2,7 +2,7 @@ name: 'Neo | Alchemist Library'
 type: module
 description: 'Browse and install starter components from an external component registry (shadcn-style).'
 package: Neo
-version: 3.0.1
+version: 3.0.2
 core_version_requirement: ^10.3 || ^11
 dependencies:
   - neo_alchemist:neo_alchemist

@@ -2,7 +2,7 @@ name: 'Neo | Alchemist Block'
 type: module
 description: 'Provides config entities that hold Alchemist components and exposes them as blocks in Block layout.'
 package: Neo
-version: 3.0.1
+version: 3.0.2
 core_version_requirement: ^10.3 || ^11
 neo: true
 dependencies:
