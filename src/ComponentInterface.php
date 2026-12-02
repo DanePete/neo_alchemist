@@ -90,6 +90,18 @@ interface ComponentInterface extends ConfigEntityInterface, RenderableInterface,
   public function generateExpression(): string;
 
   /**
+   * Whether the stored schema no longer matches the SDC's.
+   *
+   * The stored schema is a snapshot, read on save to tell which props
+   * changed. Rendering reads the SDC itself, so a stale snapshot shows
+   * nothing wrong, but it leaves an untrue copy in exported config.
+   *
+   * @return bool
+   *   TRUE when the snapshot differs from the current definition.
+   */
+  public function hasStaleSchema(): bool;
+
+  /**
    * Checks if the component is published.
    *
    * @return bool

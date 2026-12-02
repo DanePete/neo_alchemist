@@ -1481,8 +1481,23 @@ class Component extends ConfigEntityBase implements ComponentInterface {
           }
         }
       }
+
+      // Only a prop change re-stores the snapshot above, so a change that
+      // keeps every prop (a style option's classes, an example) used to
+      // leave a stale copy in config. Keep it equal to the definition.
+      if ($this->hasStaleSchema()) {
+        $this->set('schema', Json::encode($this->getComponentSchema()));
+      }
     }
     parent::preSave($storage);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function hasStaleSchema(): bool {
+    $schema = $this->getComponentSchema();
+    return $schema !== NULL && $this->get('schema') !== Json::encode($schema);
   }
 
   /**

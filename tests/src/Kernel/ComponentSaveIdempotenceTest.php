@@ -69,6 +69,51 @@ class ComponentSaveIdempotenceTest extends KernelTestBase {
   }
 
   /**
+   * A stale schema snapshot is refreshed on save.
+   *
+   * The snapshot used to be re-stored only when a prop changed, so a change
+   * that keeps every prop (a style option's classes) left an untrue copy in
+   * exported config for good.
+   */
+  public function testResaveRefreshesAStaleSchemaSnapshot(): void {
+    $this->createComponent('na_array_required');
+    $live = $this->rawConfig('na_array_required')['schema'];
+    $this->staleSchema('na_array_required');
+
+    $component = $this->container->get('entity_type.manager')->getStorage('neo_component')->load('na_array_required');
+    $this->assertTrue($component->hasStaleSchema());
+    $component->save();
+
+    $this->assertSame($live, $this->rawConfig('na_array_required')['schema']);
+  }
+
+  /**
+   * A definitions rebuild (`drush cr`) refreshes a stale snapshot too.
+   */
+  public function testRebuildRefreshesAStaleSchemaSnapshot(): void {
+    $this->createComponent('na_array_required');
+    $live = $this->rawConfig('na_array_required')['schema'];
+    $this->staleSchema('na_array_required');
+
+    $manager = $this->container->get('plugin.manager.sdc');
+    $manager->clearCachedDefinitions();
+    $manager->getDefinitions();
+
+    $this->assertSame($live, $this->rawConfig('na_array_required')['schema']);
+  }
+
+  /**
+   * Writes a schema snapshot that no longer matches the component.
+   */
+  private function staleSchema(string $id): void {
+    $config = $this->container->get('config.factory')->getEditable("neo_alchemist.neo_component.$id");
+    $schema = json_decode($config->get('schema'), TRUE);
+    $schema['stale'] = 'bg-base-50';
+    $config->set('schema', json_encode($schema))->save();
+    $this->container->get('entity_type.manager')->getStorage('neo_component')->resetCache([$id]);
+  }
+
+  /**
    * Per-prop plugin configuration survives a resave.
    *
    * This is the production shape of the risk: hero_s2 / project_full carry

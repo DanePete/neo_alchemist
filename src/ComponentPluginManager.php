@@ -92,7 +92,8 @@ class ComponentPluginManager extends ThemeComponentPluginManager {
         ]);
         continue;
       }
-      if ($component->getExpression() !== $component->generateExpression()) {
+      if ($component->getExpression() !== $component->generateExpression()
+        || $component->hasStaleSchema()) {
         $component->save();
       }
     }
