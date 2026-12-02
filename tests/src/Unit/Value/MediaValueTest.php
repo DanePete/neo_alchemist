@@ -406,6 +406,27 @@ class MediaValueTest extends UnitTestCase {
   }
 
   /**
+   * The "Add media" button's label is never stored as the media.
+   *
+   * The button is a submit element inside the value, and Drupal puts every
+   * button's label into the submitted values. jost stored
+   * `{"override": "Add media"}` on ten placements this way.
+   */
+  public function testAddMediaButtonLabelIsNotStored(): void {
+    [$plugin] = $this->overridePlugin('image');
+    $formState = $this->createMock(FormStateInterface::class);
+    $formState->method('getTriggeringElement')->willReturn([]);
+
+    $values = ['override' => 'Add media'];
+    $plugin->massageValuesAlter($values, [], [], [], $formState);
+    $this->assertNull($values, 'Nothing but the label means no value.');
+
+    $values = ['override' => 'Add media', 'target_id' => 5];
+    $plugin->massageValuesAlter($values, [], [], [], $formState);
+    $this->assertSame(['target_id' => 5], $values, 'A pick beside it is kept.');
+  }
+
+  /**
    * Builds the plugin over a config-hosted image shape.
    *
    * The `field` scope with an image media type is what diverts

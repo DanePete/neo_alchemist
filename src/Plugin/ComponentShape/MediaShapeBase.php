@@ -32,6 +32,23 @@ abstract class MediaShapeBase extends ObjectShape implements ComponentShapeMedia
   }
 
   /**
+   * {@inheritdoc}
+   *
+   * A media prop's form holds buttons inside its value: MediaValue's "Add
+   * media" (`override`) and the media library's open button
+   * (`open_button`). Drupal puts every button's label into the submitted
+   * values, so a row saved without a pick could store
+   * `{"override": "Add media"}` as its media. Those labels are not
+   * content: a value made of nothing else is empty, and a parent never
+   * offers it to the media child.
+   *
+   * @see \Drupal\neo_alchemist\Plugin\ComponentValue\MediaValue::massageValuesAlter()
+   */
+  protected function getPresentationalValueKeys(): array {
+    return array_merge(parent::getPresentationalValueKeys(), ['override', 'open_button']);
+  }
+
+  /**
    * {@inheritDoc}
    */
   public function resolveValue(mixed $value): mixed {

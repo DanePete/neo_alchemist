@@ -478,6 +478,16 @@ final class MediaValue extends ComponentValuePluginBase implements ContainerFact
       return;
     }
 
+    // "Add media" is a submit element inside the value, and Drupal puts every
+    // button's label into the submitted values: without this, a row saved
+    // with no pick stored {"override": "Add media"} as its media.
+    if (is_array($values)) {
+      unset($values['override']);
+      if ($values === []) {
+        $values = NULL;
+      }
+    }
+
     $trigger = $form_state->getTriggeringElement();
     // Only for the shape whose own override button was clicked: this method
     // runs once per media prop on the component and the triggering element is

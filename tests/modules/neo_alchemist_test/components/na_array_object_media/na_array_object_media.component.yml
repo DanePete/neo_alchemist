@@ -1,0 +1,32 @@
+$schema: 'https://git.drupalcode.org/project/drupal/-/raw/10.1.x/core/modules/sdc/src/metadata.schema.json'
+name: 'NA array of object rows with a media child'
+description: >
+  Rows are objects whose `image` child is a media shape with a value
+  provider of its own, beside a plain caption: jost's `front:image`. Under
+  the 2.x rule the example rows are offered to that child, which refuses
+  them.
+status: stable
+neo: true
+props:
+  type: object
+  properties:
+    images:
+      type: array
+      title: Images
+      examples:
+        -
+          image:
+            src: 'https://placehold.co/400x300.png'
+            alt: 'EXAMPLE ALT'
+            width: 400
+          caption: 'Example caption'
+      items:
+        type: object
+        title: Row
+        properties:
+          image:
+            type: image
+            title: Image
+          caption:
+            type: string
+            title: Caption

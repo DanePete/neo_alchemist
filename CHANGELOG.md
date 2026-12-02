@@ -1,5 +1,20 @@
 # Changelog
 
+## "Add media" is no longer stored as a media value, and pages that stored it render again
+
+A media prop's form holds a submit button, "Add media", inside the prop's value, and Drupal puts
+every button's label into the submitted values. A row saved without a pick stored
+`{"override": "Add media"}` as its media. Rendering it then offered the label to the row's media
+child, which refused it while holding nothing, and the dropped-content assertion turned the page
+into a 500 wherever assertions run (jost: ten placements, and `drush neo:alchemist:defaults`
+stopped on them).
+
+- `MediaValue::massageValuesAlter()` drops the button's value before storing; a media value with
+  nothing else is no value.
+- Media shapes count `override` and `open_button` as carrying nothing
+  (`MediaShapeBase::getPresentationalValueKeys()`), so a value already stored that way reads as
+  empty: the row renders with no image and its other fields intact. No data update is needed.
+
 ## Page descriptions no longer warn on a rich-text prop that resolves to nothing
 
 `[neo:description]` falls back to a page's first rich text. When a rich-text prop stored text
