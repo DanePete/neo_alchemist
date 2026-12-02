@@ -224,7 +224,7 @@ function template_preprocess_neo_alchemist_manage(&$variables) {
   // one colour and the *background* answers the pointer, which reads as a
   // button at the size the toolbar gives it. Turning the glyph itself primary
   // on hover made it look like a state change rather than an affordance.
-  $control = 'flex items-center justify-center size-6 rounded bg-base-0/10 hover:bg-base-0/20 text-base-0 transition';
+  $control = 'flex items-center justify-center size-6 rounded bg-neutral-0/10 hover:bg-neutral-0/20 text-neutral-0 transition';
   $variables['toolbar']['expand'] = [
     '#type' => 'link',
     '#title' => neo_icon('Expand', 'arrow-from-right')->iconOnly(),

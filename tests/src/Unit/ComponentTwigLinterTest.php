@@ -340,24 +340,24 @@ final class ComponentTwigLinterTest extends UnitTestCase {
   }
 
   /**
-   * A bg-base-0 section root silently keeps the doubled gap.
+   * A bg-neutral-0 section root silently keeps the doubled gap.
    */
   public function testNonCollapsingSurfaceIsReported(): void {
-    $twig = "{% set classes = ['bg-base-0', 'component-bg'] %}<div{{ attributes.addClass(classes) }}></div>";
-    $this->assertSame(['bg-base-0'], $this->linter->nonCollapsingSurfaces($twig));
+    $twig = "{% set classes = ['bg-neutral-0', 'component-bg'] %}<div{{ attributes.addClass(classes) }}></div>";
+    $this->assertSame(['bg-neutral-0'], $this->linter->nonCollapsingSurfaces($twig));
   }
 
   /**
    * The same token on an inner element is a card, not a section surface.
    *
    * Only a class group that also carries the `component-bg` marker is a
-   * background section; a card painting bg-base-0 inside one never took part
+   * background section; a card painting bg-neutral-0 inside one never took part
    * in seam collapsing and is not a finding.
    */
   public function testNonCollapsingSurfaceOffTheRootIsIgnored(): void {
     $twig = <<<'TWIG'
     {% set classes = ['bg-default', 'component-bg'] %}
-    <div{{ attributes.addClass(classes) }}><div class="card bg-base-0">x</div></div>
+    <div{{ attributes.addClass(classes) }}><div class="card bg-neutral-0">x</div></div>
     TWIG;
     $this->assertSame([], $this->linter->nonCollapsingSurfaces($twig));
   }
@@ -366,11 +366,11 @@ final class ComponentTwigLinterTest extends UnitTestCase {
    * Foreground tokens are only readable over their own paired background.
    */
   public function testOrphanContentTokenIsReported(): void {
-    $twig = '<form class="bg-accent-900"><input class="text-base-900-content"></form>';
+    $twig = '<form class="bg-accent-900"><input class="text-neutral-900-content"></form>';
     $found = $this->linter->orphanContentTokens($twig);
     $this->assertCount(1, $found);
-    $this->assertSame('text-base-900-content', $found[0]['token']);
-    $this->assertSame('bg-base-900', $found[0]['background']);
+    $this->assertSame('text-neutral-900-content', $found[0]['token']);
+    $this->assertSame('bg-neutral-900', $found[0]['background']);
   }
 
   /**
@@ -393,7 +393,7 @@ final class ComponentTwigLinterTest extends UnitTestCase {
    * Twig comments never apply a class, so documentation must not trip a check.
    */
   public function testCommentsAreIgnored(): void {
-    $twig = '{# Never write bg-base-0 with component-bg, or py-component. #}<div class="bg-default">x</div>';
+    $twig = '{# Never write bg-neutral-0 with component-bg, or py-component. #}<div class="bg-default">x</div>';
     $this->assertSame([], $this->linter->nonCollapsingSurfaces($twig));
     $this->assertSame([], $this->linter->channelSpacingUtilities($twig));
   }
@@ -409,7 +409,7 @@ final class ComponentTwigLinterTest extends UnitTestCase {
       $this->linter->numberedRoleShadeClasses('<div class="text-accent-500 hover:bg-primary-600 text-primary">'),
     );
     // Base is scheme-scoped and deliberately not matched.
-    $this->assertSame([], $this->linter->numberedRoleShadeClasses('<div class="bg-base-100">'));
+    $this->assertSame([], $this->linter->numberedRoleShadeClasses('<div class="bg-neutral-100">'));
     $this->assertSame(
       ['item.link'],
       $this->linter->hrefsWithoutTarget('<a href="{{ neo_uri(item.link.uri, item.link.options) }}">x</a>'),

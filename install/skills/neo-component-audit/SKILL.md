@@ -157,10 +157,10 @@ component's heading empty.
 Three lint issues worth expanding, because the fix is not obvious from the message:
 
 - **`orphan_content_token`** — a `-content` token is the contrast-picked
-  foreground for *its own* surface. `text-base-900-content` over `bg-accent-900`
+  foreground for *its own* surface. `text-neutral-900-content` over `bg-accent-900`
   has no contrast guarantee; the fix is to match the pairing
   (`text-accent-900-content`), not to delete the token.
-- **`non_collapsing_surface`** — `bg-base-0` and `bg-white` resolve to the same
+- **`non_collapsing_surface`** — `bg-neutral-0` and `bg-white` resolve to the same
   pixels as `bg-default` but are deliberately excluded from seam collapsing, so
   two adjacent sections keep a doubled gap that looks like a spacing bug. Use
   `bg-default`.

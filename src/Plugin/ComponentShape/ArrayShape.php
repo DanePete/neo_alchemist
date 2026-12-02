@@ -507,7 +507,7 @@ class ArrayShape extends ChildrenShapeBase implements ComponentShapeInterablePlu
             '#icon_attributes' => [
               'class' => [
                 'neo-alchemist-draggable-handle',
-                'text-sm mr-1 border rounded block p-1 cursor-move bg-base-100',
+                'text-sm mr-1 border rounded block p-1 cursor-move bg-neutral-100',
               ],
             ],
             '#neo_region' => 'legend_end',

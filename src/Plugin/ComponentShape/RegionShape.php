@@ -252,7 +252,7 @@ class RegionShape extends ArrayShape implements ComponentShapeRegionPluginInterf
           // add-after ops carry the region parent normally.
           $value['empty'] = [
             '#type' => 'inline_template',
-            '#template' => '<button type="button" data-region-add class="neo-region-add w-full text-xs p-3 bg-base-100 text-base-700 border border-dashed text-center cursor-pointer transition-colors hover:bg-base-200 hover:text-base-900">{{ icon("plus") }}{{ empty_message }}</button>',
+            '#template' => '<button type="button" data-region-add class="neo-region-add w-full text-xs p-3 bg-neutral-100 text-neutral-700 border border-dashed text-center cursor-pointer transition-colors hover:bg-neutral-200 hover:text-neutral-900">{{ icon("plus") }}{{ empty_message }}</button>',
             '#context' => [
               'empty_message' => $this->t('Add a component'),
             ],
@@ -261,7 +261,7 @@ class RegionShape extends ArrayShape implements ComponentShapeRegionPluginInterf
         else {
           $value['empty'] = [
             '#type' => 'inline_template',
-            '#template' => '<div class="text-xs p-3 bg-base-100 text-base-700 border border-dashed text-center">{{ icon("info-circle") }}{{ empty_message }}</div>',
+            '#template' => '<div class="text-xs p-3 bg-neutral-100 text-neutral-700 border border-dashed text-center">{{ icon("info-circle") }}{{ empty_message }}</div>',
             '#context' => [
               'empty_message' => $message,
             ],

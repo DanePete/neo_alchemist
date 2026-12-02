@@ -62,23 +62,23 @@ props:
 
 ### Color palettes
 
-Four palettes are always available as Tailwind colors: **`base`**, **`primary`**,
+Four palettes are always available as Tailwind colors: **`neutral`**, **`primary`**,
 **`secondary`**, **`accent`**.
 
 Each palette gives you:
 
 | Class pattern | Example | Meaning |
 | --- | --- | --- |
-| `{prop}-{palette}` | `bg-primary`, `text-accent`, `border-base` | The palette's default color |
-| `{prop}-{palette}-{shade}` | `bg-base-0`, `bg-primary-500`, `bg-base-950` | A specific shade, `0` (lightest) → `950` (darkest) |
+| `{prop}-{palette}` | `bg-primary`, `text-accent`, `border-neutral` | The palette's default color |
+| `{prop}-{palette}-{shade}` | `bg-neutral-0`, `bg-primary-500`, `bg-neutral-950` | A specific shade, `0` (lightest) → `950` (darkest) |
 | `{prop}-{palette}-content` | `text-primary-content` | The readable foreground color to use **on** that color |
-| `{prop}-{palette}-{shade}-content` | `text-base-500-content` | Readable foreground on a specific shade |
+| `{prop}-{palette}-{shade}-content` | `text-neutral-500-content` | Readable foreground on a specific shade |
 | `{prop}-{palette}-hover` | `hover:text-primary-hover` | The default color's **adaptive hover step** — contrast-picked per scheme. Pair as `text-primary hover:text-primary-hover`; never `hover:text-primary-600` (numbered shades don't adapt) |
 | `{prop}-{palette}-hover-content` | `text-primary-hover-content` | Readable foreground on the hover color (for hover fills) |
-| `{prop}-{role}-fixed-{shade}` | `text-accent-fixed-500` | The role's **root** brand shade, identical in every scheme (`primary`, `secondary`, `accent`, `base` only). For brand color on a photo or a fixed fill; never for text on the scheme surface, where it can fail contrast |
+| `{prop}-{role}-fixed-{shade}` | `text-accent-fixed-500` | The role's **root** brand shade, identical in every scheme (`primary`, `secondary`, `accent`, `neutral` only). For brand color on a photo or a fixed fill; never for text on the scheme surface, where it can fail contrast |
 
-`shadow-{shade}` is also available (from the base palette), plus `white`/`black`
-aliases (mapped to `base-0` / `base-950`).
+`shadow-{shade}` is also available (from the neutral palette), plus `white`/`black`
+aliases (mapped to `neutral-0` / `neutral-950`).
 
 **`link` / `link-hover`** color any element like a scheme link — the same
 contrast-picked pair a bare `<a>` gets automatically: `text-link
@@ -95,21 +95,27 @@ that pin a role's contrast for brand fidelity.
 > matching `-content` color so it stays readable in every scheme:
 > `class="bg-primary text-primary-content"`.
 
-### Gray scales fall back to `base`
+### Gray scales fall back to `neutral`
 
-> **Prefer `base`.** In components you author, use `base` / `bg-default` for
+> **Prefer `neutral`.** In components you author, use `neutral` / `bg-default` for
 > neutral surfaces and text — that is the house style. The gray-family fallback
 > below is a safety net for pasted markup, **not** a reason to reach for `gray-*`.
-> When adapting copied markup, convert `gray-*` (etc.) to the matching `base-*`.
+> When adapting copied markup, convert `gray-*` (etc.) to the matching `neutral-*`.
 
-The site standardizes neutral colors on **`base`**, so Tailwind's gray-family
-scales — **`gray`, `slate`, `zinc`, `neutral`, `stone`** — are automatically
-aliased to `base` whenever that pallet isn't enabled. Markup copied from the
-internet that uses `bg-gray-100`, `text-slate-700`, `border-zinc-200`, etc. still
-works: each maps to the matching `base` shade and is **scheme-reactive** (it
-resolves through `--color-base-*`, like `bg-default`).
+The site standardizes neutral colors on the **`neutral`** palette, so Tailwind's
+other gray-family scales — **`gray`, `slate`, `zinc`, `stone`** — are
+automatically aliased to `neutral` whenever that pallet isn't enabled. Markup
+copied from the internet that uses `bg-gray-100`, `text-slate-700`,
+`border-zinc-200`, etc. still works: each maps to the matching `neutral` shade
+and is **scheme-reactive** (it resolves through `--color-neutral-*`, like
+`bg-default`). Tailwind's own `neutral-*` classes need no alias: they are the
+palette.
 
-- `bg-gray-100` → `base-100`, `text-slate-700` → `base-700`, … (full `50…950`
+> Before neo_color 2.0 this palette was called `base`, which made `text-base` a
+> color. `text-base` is Tailwind's 1rem font size again; `drush
+> neo:color:migrate-neutral` moves old markup over.
+
+- `bg-gray-100` → `neutral-100`, `text-slate-700` → `neutral-700`, … (full `50…950`
   scale plus `-content`).
 - If a gray-family pallet is explicitly enabled in neo_color, it keeps its own
   colors (the alias only fills the gap).
@@ -127,7 +133,7 @@ Inside a scheme, **two things apply automatically — no class needed**:
 | Text color | Unstyled text uses the scheme's readable foreground. Override with any `text-*` utility (or an explicit color) — directly-set always wins. |
 | Border color | Any element with a border width uses the scheme's border color. |
 
-So a surface usually only needs `bg-default` (the scheme's base background,
+So a surface usually only needs `bg-default` (the scheme's background,
 `--background-color-default`) — text and borders follow on their own. The
 `text-default` utility still exists (resolves to `--text-color-default`) for when
 you want to re-assert the scheme foreground on something that overrode it.
@@ -165,7 +171,7 @@ When you do need scheme-specific tweaks, use the generated variants:
 | `{scheme-id}:` | a specific scheme is active (e.g. `primary:`, `accent-solid:`) |
 
 ```twig
-<span class="text-base-700 dark:text-base-200">…</span>
+<span class="text-neutral-700 dark:text-neutral-200">…</span>
 ```
 
 > Variants are compiled on demand — they only appear in the CSS once you actually use
@@ -311,18 +317,18 @@ adapts as editors reorder components.
 
 **"Same color" is computed, not class-matched.** `scheme-default` next to a
 no-scheme section, or two different schemes that happen to share a background,
-collapse whenever the rendered pixels match. `bg-default` next to `bg-base-100`
+collapse whenever the rendered pixels match. `bg-default` next to `bg-neutral-100`
 under one scheme is two colors and keeps its separation.
 
 **Transparent components participate.** A section root carrying `neo-section`
 (from the `gap` prop) with **no** `component-bg` paints nothing — the page shows
 through — so it belongs to the page background's color group and collapses
-against neighbors of that color. The page background defaults to the base
-surface (`--color-base-0`); a theme painting its canvas differently alters it
+against neighbors of that color. The page background defaults to the neutral
+surface (`--color-neutral-0`); a theme painting its canvas differently alters it
 via `hook_neo_alchemist_page_background_alter()`.
 
-The recognized surfaces are `bg-default`, `bg-base-50`, `bg-base-100`,
-`bg-base-200`, `bg-base-300`. A section painting anything else never collapses —
+The recognized surfaces are `bg-default`, `bg-neutral-50`, `bg-neutral-100`,
+`bg-neutral-200`, `bg-neutral-300`. A section painting anything else never collapses —
 that fails safe (a doubled gap, never two mismatched colors overlapping). A
 theme can extend the vocabulary with
 `hook_neo_alchemist_component_bg_surfaces_alter()` (utility class ⇒ neo_color
@@ -451,8 +457,8 @@ overlay:
   apply: true
   styles:
     none:  { label: None,  value: '' }
-    light: { label: Light, value: 'bg-base-0/60' }
-    dark:  { label: Dark,  value: 'bg-base-950/60' }
+    light: { label: Light, value: 'bg-neutral-0/60' }
+    dark:  { label: Dark,  value: 'bg-neutral-950/60' }
 ```
 
 Then reference it from any component: `overlay: { type: overlay }`. Style props are
@@ -518,9 +524,9 @@ automatically.
 
 **Colors**
 - Surfaces/text: `bg-default`, `text-default` (scheme-aware).
-- Palettes: `base`, `primary`, `secondary`, `accent` → `bg-…`, `text-…`, `border-…`,
+- Palettes: `neutral`, `primary`, `secondary`, `accent` → `bg-…`, `text-…`, `border-…`,
   shades `-0…-950`, and `-content` companions.
-- Gray family (`gray`, `slate`, `zinc`, `neutral`, `stone`) falls back to `base` when
+- Gray family (`gray`, `slate`, `zinc`, `stone`) falls back to `neutral` when
   not enabled — pasted internet markup using them works and is scheme-reactive.
 - Scheme variants: `scheme:`, `dark:`, `color:`, `{scheme-id}:`.
 

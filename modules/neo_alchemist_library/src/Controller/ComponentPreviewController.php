@@ -155,8 +155,8 @@ final class ComponentPreviewController extends ControllerBase {
     // Import the default theme (breakpoints, spacing, sizing) + utilities so
     // the JIT can generate responsive variants (md:/lg:) and scale utilities a
     // brand-new component uses. The default theme intentionally has no
-    // base/primary/secondary/accent palette, so neo_color's triplet variables
-    // are NOT clobbered; neo palette utilities come from front.css +
+    // neutral/primary/secondary/accent palette, so neo_color's triplet
+    // variables are NOT clobbered; neo palette utilities come from front.css +
     // buildNeoColorUtilityCss().
     return "@import \"tailwindcss/theme\" layer(theme);\n@import \"tailwindcss/utilities\" layer(utilities);\n";
   }

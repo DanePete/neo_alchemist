@@ -1,5 +1,19 @@
 # Changelog
 
+## The `base` palette is `neutral` (with neo_color 2.0)
+
+neo_color 2.0 renamed its `base` palette and scheme role to `neutral`, and generates no `base-*`
+utilities. Everything neo_alchemist renders or documents moves with it: the editor chrome
+(`bg-neutral-100`, `text-neutral-0-content`, `--color-neutral-*`), the page-background and
+section-collapse surfaces (`bg-default` resolves to `--color-neutral-0`; the collapsing surfaces
+are `bg-default` and `bg-neutral-50/100/200/300`), the examples module, STYLING.md and the
+neo-component skills.
+
+- **`validate`'s orphaned-ink check** (`orphanContentTokens()`) now matches `neutral` instead of
+  `base`: `text-neutral-900-content` without a `bg-neutral-900` warns.
+- **Needs neo_color 2.0.** Sites migrate their own templates with
+  `drush neo:color:migrate-neutral`.
+
 ## Config-hosted images take their alt from the config file
 
 An image stored as a `neo_config_file` (in an Alchemist block, a field default layout, or a

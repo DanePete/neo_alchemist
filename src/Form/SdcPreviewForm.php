@@ -153,7 +153,7 @@ final class SdcPreviewForm extends EntityForm {
    */
   protected function actionsElement(array $form, FormStateInterface $form_state) {
     $actions = parent::actionsElement($form, $form_state);
-    $actions['#attributes']['class'][] = 'bg-base-0 border-t py-4 sticky bottom-0 z-10';
+    $actions['#attributes']['class'][] = 'bg-neutral-0 border-t py-4 sticky bottom-0 z-10';
     return $actions;
   }
 

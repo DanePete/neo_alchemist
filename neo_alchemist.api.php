@@ -284,10 +284,10 @@ function hook_neo_alchemist_component_bg_surfaces_alter(array &$surfaces): void 
  * A section root that paints no background of its own (`neo-section` without
  * `component-bg`) shows the page background through it, so seam collapsing
  * treats it as a member of the page background's colour group. The value
- * defaults to the base surface token (`--color-base-0`, an "R G B" triplet
- * string as emitted by neo_color). A theme painting its page canvas with a
- * different colour should alter this to match — or set it to an empty string
- * to exclude transparent sections from collapsing entirely.
+ * defaults to the neutral surface token (`--color-neutral-0`, an "R G B"
+ * triplet string as emitted by neo_color). A theme painting its page canvas
+ * with a different colour should alter this to match — or set it to an empty
+ * string to exclude transparent sections from collapsing entirely.
  *
  * @param string $pageBg
  *   The page background colour value, by reference. Compared verbatim against
@@ -296,7 +296,7 @@ function hook_neo_alchemist_component_bg_surfaces_alter(array &$surfaces): void 
  * @see \Drupal\neo_alchemist\EventSubscriber\NeoBuildInlineEventSubscriber
  */
 function hook_neo_alchemist_page_background_alter(string &$pageBg): void {
-  // Example: this theme paints the page canvas with base-100.
+  // Example: this theme paints the page canvas with neutral-100.
   $pageBg = '245 245 245';
 }
 

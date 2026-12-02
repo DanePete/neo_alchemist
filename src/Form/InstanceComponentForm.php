@@ -218,7 +218,7 @@ final class InstanceComponentForm extends ContentEntityForm {
     $form['footer'] = [
       '#type' => 'container',
       '#attributes' => [
-        'class' => ['neo-alchemist--form-footer', 'bg-base-0 z-10'],
+        'class' => ['neo-alchemist--form-footer', 'bg-neutral-0 z-10'],
       ],
     ];
 
@@ -609,7 +609,14 @@ final class InstanceComponentForm extends ContentEntityForm {
         '#type' => 'html_tag',
         '#tag' => 'span',
         // 75%, not less: the subtitle is real text and must keep 4.5:1.
-        '#attributes' => ['class' => ['neo-alchemist--form-identity-page', 'text-xs', 'text-base-0-content/75', 'ml-2']],
+        '#attributes' => [
+          'class' => [
+            'neo-alchemist--form-identity-page',
+            'text-xs',
+            'text-neutral-0-content/75',
+            'ml-2',
+          ],
+        ],
         '#value' => $this->t('on @page', ['@page' => $entity->label()]),
       ];
     }
@@ -639,7 +646,7 @@ final class InstanceComponentForm extends ContentEntityForm {
           // carries `my-form-item` (1rem top and bottom). The spacing here is
           // deliberate, so the inherited margin is cleared.
           'mb-0',
-          'bg-base-50', 'border-y',
+          'bg-neutral-50', 'border-y',
         ],
       ],
     ];
@@ -672,7 +679,7 @@ final class InstanceComponentForm extends ContentEntityForm {
       $classes = array_merge($classes, ['bg-warning-50', 'border-warning-200', 'text-warning-900']);
     }
     else {
-      $classes = array_merge($classes, ['bg-base-50', 'hover:border-primary']);
+      $classes = array_merge($classes, ['bg-neutral-50', 'hover:border-primary']);
     }
 
     $markup = '';
@@ -757,7 +764,7 @@ final class InstanceComponentForm extends ContentEntityForm {
       $active = $key === $selected;
       $badge = ($key === 'sources' && $attention)
         ? 'badge bg-warning text-warning-content'
-        : 'badge bg-base-100 text-base-100-content';
+        : 'badge bg-neutral-100 text-neutral-100-content';
 
       $strip[$key] = [
         '#type' => 'html_tag',

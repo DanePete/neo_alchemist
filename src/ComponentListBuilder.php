@@ -423,8 +423,8 @@ final class ComponentListBuilder extends ConfigEntityListBuilder {
           'class' => [
             'neo-alchemist-list-source',
             'badge',
-            'bg-base-300',
-            'text-base-300-content',
+            'bg-neutral-300',
+            'text-neutral-300-content',
             'px-2',
             'cursor-pointer',
           ],
@@ -465,7 +465,7 @@ final class ComponentListBuilder extends ConfigEntityListBuilder {
       '#type' => 'link',
       '#title' => $this->formatPlural($count, '1 place', '@count places'),
       '#url' => Url::fromRoute('entity.neo_component.usage', ['neo_component' => $entity->id()]),
-      '#attributes' => ['class' => ['badge', 'bg-base-200', 'px-2']],
+      '#attributes' => ['class' => ['badge', 'bg-neutral-200', 'px-2']],
     ];
   }
 

@@ -467,7 +467,7 @@ class ChildrenMatchMapper {
       '#title' => $shape->getTitle(),
       '#neo_region' => [
         'legend_end' => [
-          '#markup' => '<div class="text-xs text-base-400">' . $this->t('Type: %type', [
+          '#markup' => '<div class="text-xs text-neutral-400">' . $this->t('Type: %type', [
             '%type' => $shape->getType(),
           ]) . '</div>',
         ],

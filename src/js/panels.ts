@@ -170,7 +170,7 @@
   function dropdownCreate(badge: HTMLElement, id: string, label?: string): NeoAlchemistDropdown {
     const element = document.createElement('div');
     element.id = `neo-alchemist-dropdown-${id}`;
-    element.className = 'neo-alchemist--dropdown absolute overflow-y-auto rounded-lg shadow-lg border bg-base-0 text-base-0-content text-sm z-50';
+    element.className = 'neo-alchemist--dropdown absolute overflow-y-auto rounded-lg shadow-lg border bg-neutral-0 text-neutral-0-content text-sm z-50';
     element.style.width = DROPDOWN_SIZES.md;
     element.dataset.size = 'md';
     element.setAttribute('role', 'dialog');

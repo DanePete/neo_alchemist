@@ -46,17 +46,17 @@ class NeoBuildInlineEventSubscriber implements EventSubscriberInterface {
    *
    * Keyed by utility class, value is the neo_color token the utility renders
    * with. `bg-default` resolves through `--background-color-default`, which
-   * every scope pins to its own `--color-base-0`. Aliases resolving to the
-   * same token (`bg-base-0` / `bg-white` alongside `bg-default`) are
+   * every scope pins to its own `--color-neutral-0`. Aliases resolving to the
+   * same token (`bg-neutral-0` / `bg-white` alongside `bg-default`) are
    * deliberately excluded: `bg-default` is the canonical way to paint a
    * scheme-aware section surface.
    */
   private const DEFAULT_SURFACES = [
-    'bg-default' => '--color-base-0',
-    'bg-base-50' => '--color-base-50',
-    'bg-base-100' => '--color-base-100',
-    'bg-base-200' => '--color-base-200',
-    'bg-base-300' => '--color-base-300',
+    'bg-default' => '--color-neutral-0',
+    'bg-neutral-50' => '--color-neutral-50',
+    'bg-neutral-100' => '--color-neutral-100',
+    'bg-neutral-200' => '--color-neutral-200',
+    'bg-neutral-300' => '--color-neutral-300',
   ];
 
   /**
@@ -125,8 +125,8 @@ class NeoBuildInlineEventSubscriber implements EventSubscriberInterface {
     // Transparent section roots paint nothing — the page background shows
     // through whatever scheme class they carry — so they join the page
     // background's colour group. The page background defaults to the base
-    // surface (base-0); themes painting something else can alter it.
-    $pageBg = trim((string) ($rootVars['--color-base-0'] ?? ''));
+    // surface (neutral-0); themes painting something else can alter it.
+    $pageBg = trim((string) ($rootVars['--color-neutral-0'] ?? ''));
     $this->moduleHandler->alter('neo_alchemist_page_background', $pageBg);
     if ($pageBg !== '') {
       $groups[$pageBg][] = '.neo-section:not(.component-bg)';

@@ -61,7 +61,7 @@
   .ck.ck-editor__top {
     position: sticky;
     top: 0;
-    border-bottom: 1px solid rgba(var(--color-base-300));
+    border-bottom: 1px solid rgba(var(--color-neutral-300));
   }
 
   .ck-editor__editable_inline {
@@ -80,7 +80,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    background: rgb(var(--color-base-100));
+    background: rgb(var(--color-neutral-100));
     width: calc(var(--spacing) * 36);
     height: calc(var(--spacing) * 24);
     border: 2px solid var(--color-border-default);
@@ -161,17 +161,17 @@
 }
 
 .neo-alchemist-array-nav--step {
-  @apply flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-2xs leading-none text-base-0-content/55 transition;
+  @apply flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 text-2xs leading-none text-neutral-0-content/55 transition;
 
   &:hover {
-    @apply bg-base-100 text-default;
+    @apply bg-neutral-100 text-default;
   }
 }
 
 .neo-alchemist-array-nav--count {
   /* Fixed width and tabular figures so stepping does not shuffle the buttons
      either side of it as the digits change. */
-  @apply w-7 text-center text-2xs tabular-nums text-base-0-content/55;
+  @apply w-7 text-center text-2xs tabular-nums text-neutral-0-content/55;
 }
 
 /* The row whose item is currently on screen in the preview.

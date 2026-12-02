@@ -1877,12 +1877,12 @@
     shade.style.height = `${absoluteRect.height}px`;
     shade.style.opacity = '1';
     if (data.type === 'component' || rootRegion) {
-      shade.classList.remove('bg-base-950/60');
-      shade.classList.add('bg-base-0/60');
+      shade.classList.remove('bg-neutral-950/60');
+      shade.classList.add('bg-neutral-0/60');
     }
     else {
-      shade.classList.remove('bg-base-0/60');
-      shade.classList.add('bg-base-950/60');
+      shade.classList.remove('bg-neutral-0/60');
+      shade.classList.add('bg-neutral-950/60');
     }
     createClipPath(shade, structureElements[uuid][size], container, heightOffset);
   }
@@ -2039,7 +2039,7 @@
     const crumb = document.createElement('div');
     // On the band's dark second row: ancestors are quiet chips, the current
     // one the primary pill, so the selection reads at the end of the trail.
-    crumb.className = `neo-alchemist--crumb flex flex-none items-center whitespace-nowrap px-1.5 rounded-full ${isCurrent ? 'bg-primary-500 text-primary-500-content' : 'text-base-800-content/80 hover:bg-base-800-content/10 hover:text-base-800-content'}`;
+    crumb.className = `neo-alchemist--crumb flex flex-none items-center whitespace-nowrap px-1.5 rounded-full ${isCurrent ? 'bg-primary-500 text-primary-500-content' : 'text-neutral-800-content/80 hover:bg-neutral-800-content/10 hover:text-neutral-800-content'}`;
     if (isCurrent) {
       crumb.setAttribute('aria-current', 'location');
     }
@@ -2146,7 +2146,7 @@
     const menu = document.createElement('div');
     // Fixed, placed under the toggle on open: the trail scrolls sideways, and a
     // scroller clips anything absolute inside it.
-    menu.className = 'neo-alchemist--crumb-menu fixed z-50 min-w-48 max-h-72 overflow-y-auto p-1 rounded-md shadow-lg border bg-base-0 text-base-0-content';
+    menu.className = 'neo-alchemist--crumb-menu fixed z-50 min-w-48 max-h-72 overflow-y-auto p-1 rounded-md shadow-lg border bg-neutral-0 text-neutral-0-content';
     menu.hidden = true;
     menu.setAttribute('role', 'menu');
 
@@ -2154,7 +2154,7 @@
       const child = structureData[childUuid];
       const item = document.createElement('button');
       item.type = 'button';
-      item.className = 'neo-alchemist--crumb-menu-item flex items-center gap-1.5 w-full px-2 py-1 rounded-sm text-sm text-left cursor-pointer hover:bg-base-100 focus-visible:bg-base-100';
+      item.className = 'neo-alchemist--crumb-menu-item flex items-center gap-1.5 w-full px-2 py-1 rounded-sm text-sm text-left cursor-pointer hover:bg-neutral-100 focus-visible:bg-neutral-100';
       item.setAttribute('role', 'menuitem');
       item.appendChild(markerElement(child.type));
       const text = document.createElement('span');
@@ -2419,7 +2419,7 @@
       container.querySelector('.neo-alchemist--dock-identity')?.replaceChildren(name);
     }
     const note = document.createElement('p');
-    note.className = 'pt-6 pb-4 text-sm text-base-0-content/75';
+    note.className = 'pt-6 pb-4 text-sm text-neutral-0-content/75';
     note.textContent = text;
     dockBody.appendChild(note);
     inspectorDirtySet(false);
@@ -3058,7 +3058,7 @@
       + (inert
         // Locked by an inherited layout: context only, not a destination.
         ? ' opacity-45 cursor-default'
-        : ' cursor-pointer hover:bg-base-100 aria-selected:font-semibold aria-selected:bg-primary-500/15 aria-selected:shadow-[inset_2px_0_0_rgb(var(--color-primary-500))]')
+        : ' cursor-pointer hover:bg-neutral-100 aria-selected:font-semibold aria-selected:bg-primary-500/15 aria-selected:shadow-[inset_2px_0_0_rgb(var(--color-primary-500))]')
       + ' focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-500';
     row.setAttribute('role', 'treeitem');
     row.setAttribute('data-uuid', uuid);

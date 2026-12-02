@@ -260,7 +260,7 @@ props:
     #   title: Color
     #   description: "Background color to use for the chip, one of 'primary' or 'secondary'."
     #   # The enum directive restricts the possible values in the element to our list.
-    #   enum: ['base', 'primary', 'secondary']
+    #   enum: ['neutral', 'primary', 'secondary']
     #   examples: ['primary']
     # image:
     #   title: 'Image'
@@ -289,7 +289,7 @@ props:
     #       title: Color
     #       description: "Background color to use for the chip, one of 'primary' or 'secondary'."
     #       # The enum directive restricts the possible values in the element to our list.
-    #       enum: ['base', 'primary', 'secondary']
+    #       enum: ['neutral', 'primary', 'secondary']
     #       examples: ['primary']
     # items:
     #   type: array

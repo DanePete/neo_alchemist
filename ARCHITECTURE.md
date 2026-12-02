@@ -1072,7 +1072,7 @@ Undo is not one of the guarded actions: with unapplied changes it discards them
 discarded, since applying would clear it. `historySync()` shows that on the buttons (Undo
 enabled even with no history), keeping what the server rendered on each button to put back.
 The dock's header is the inspector's band, on the
-canvas's base-100 (`.neo-alchemist--dock-band`; the dock casts a shadow over the canvas to keep
+canvas's neutral-100 (`.neo-alchemist--dock-band`; the dock casts a shadow over the canvas to keep
 the two apart): a top row with "‹ Parent" (the parent the breadcrumb
 shows — component, region or "‹ Page", which clears the selection; disabled for an inherited
 parent in a hybrid layout), Expand, which gives the dock the whole width, and Close; then the

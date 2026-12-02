@@ -880,7 +880,7 @@ class ComponentManageHelper {
         '#title' => neo_icon_admin(t('Discard unsaved changes'), 'undo-alt'),
         '#url' => $instance->toUrl('revert'),
         '#attributes' => [
-          'class' => array_merge($itemClasses, ['text-base-800', 'hover:bg-base-100']),
+          'class' => array_merge($itemClasses, ['text-neutral-800', 'hover:bg-neutral-100']),
           'data-dialog-type' => 'modal',
         ],
         '#modal' => $modalSettings,
@@ -944,7 +944,7 @@ class ComponentManageHelper {
             'class' => [
               'neo-alchemist--more-menu',
               'absolute', 'right-0', 'top-full', 'mt-2', 'w-64', 'p-1', 'z-50',
-              'rounded-lg', 'shadow-lg', 'border', 'bg-base-0', 'text-base-0-content',
+              'rounded-lg', 'shadow-lg', 'border', 'bg-neutral-0', 'text-neutral-0-content',
             ],
             'hidden' => 'hidden',
           ],
@@ -1001,7 +1001,7 @@ class ComponentManageHelper {
         // rule: who else is in the draft belongs with where it stands.
         'class' => [
           'neo-alchemist--presence',
-          'flex', 'items-center', 'gap-1.5', 'pl-2', 'border-l', 'border-base-700',
+          'flex', 'items-center', 'gap-1.5', 'pl-2', 'border-l', 'border-neutral-700',
           'text-xs', 'cursor-help',
         ],
         // Focusable, so the detail is reachable without a mouse: the tooltip
@@ -1017,7 +1017,7 @@ class ComponentManageHelper {
         '#attributes' => [
           'class' => [
             'flex', 'items-center', 'justify-center', 'size-5',
-            'rounded-full', 'bg-base-200', 'text-base-700',
+            'rounded-full', 'bg-neutral-200', 'text-neutral-700',
             'text-[10px]', 'font-bold', 'leading-none', 'uppercase',
           ],
           'aria-hidden' => 'true',

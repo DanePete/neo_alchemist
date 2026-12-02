@@ -109,7 +109,7 @@
 }
 
 .neo-alchemist--overlay[data-node-type='region'] .neo-alchemist--chip {
-  background: rgb(var(--color-base-200));
+  background: rgb(var(--color-neutral-200));
 }
 
 /* The selection's name is a tab joined to its ring. */
@@ -182,7 +182,7 @@
   color: rgb(255 255 255);
 
   &:is(:hover, :focus-visible) {
-    background: rgb(var(--color-base-700));
+    background: rgb(var(--color-neutral-700));
   }
 }
 

@@ -5,7 +5,7 @@
         <div class="w-full h-30 overflow-hidden">
           <img src="{{ component.thumbnail }}" alt="{{ component.label }}" class="object-cover object-top w-full h-30 hover:object-bottom transition-all duration-700" />
         </div>
-        <div class="flex gap-2 justify-center w-full bg-base-900/90 text-base-900-content text-xs px-2 py-1">
+        <div class="flex gap-2 justify-center w-full bg-neutral-900/90 text-neutral-900-content text-xs px-2 py-1">
           <div class="truncate">{{ component.label }}</div>
         </div>
         {% if component.description %}
@@ -25,12 +25,12 @@
   {% if groups|length %}
     {% for group in groups %}
       <div class="neo-alchemist-library-group card p-3">
-        <div class="text-lg font-bold text-base-950">{{ group.label }}</div>
-        <div class="text-xs text-base-700">{{ group.description }}</div>
+        <div class="text-lg font-bold text-neutral-950">{{ group.label }}</div>
+        <div class="text-xs text-neutral-700">{{ group.description }}</div>
         {% if group.subgroups %}
           {% for subgroup in group.subgroups %}
             <div class="neo-alchemist-library-subgroup mt-3">
-              <div class="text-sm font-bold text-base-800 border-b border-base-300 pb-1">{{ subgroup.label }}</div>
+              <div class="text-sm font-bold text-neutral-800 border-b border-neutral-300 pb-1">{{ subgroup.label }}</div>
               {{ library.component_grid(subgroup.components) }}
             </div>
           {% endfor %}

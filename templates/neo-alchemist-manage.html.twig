@@ -4,7 +4,7 @@
   well gives both the same button colours (neo_color's contrast-picked fills)
   instead of the raw brand colour a page outside any scheme falls back to.
 #}
-<div{% if id %} id="{{ id }}"{% endif %}{% if dev %} data-alchemist-dev{% endif %} class="neo-alchemist-manage scheme--reset fixed flex flex-col top-0 left-0 w-full h-full bg-base-300 z-0 modal:relative" style="--neo-alchemist-floating-gap: 16px;">
+<div{% if id %} id="{{ id }}"{% endif %}{% if dev %} data-alchemist-dev{% endif %} class="neo-alchemist-manage scheme--reset fixed flex flex-col top-0 left-0 w-full h-full bg-neutral-300 z-0 modal:relative" style="--neo-alchemist-floating-gap: 16px;">
   {#
     The band: one dark bar for the whole editor. Leading, the way out and what
     is open — Back, the screen's title and, under it, where the draft stands;
@@ -18,14 +18,14 @@
     room runs out.
   #}
   {% if top_start or top_center or top_end or top_save or top_title %}
-    <div class="neo-alchemist-manage--top relative flex-none flex items-center gap-4 w-full min-h-14 px-3 py-2 bg-base-900 text-base-900-content z-50" data-alchemist-offset-top>
+    <div class="neo-alchemist-manage--top relative flex-none flex items-center gap-4 w-full min-h-14 px-3 py-2 bg-neutral-900 text-neutral-900-content z-50" data-alchemist-offset-top>
       <div class="neo-alchemist-manage--top-start flex flex-1 basis-0 min-w-0 items-center gap-3">
         {{ top_start.back }}
         {% if top_title %}
-          <div class="neo-alchemist-manage--identity min-w-0 max-w-80 shrink-0 flex flex-col justify-center{{ top_start.back ? ' border-l border-base-700 pl-3' }}">
+          <div class="neo-alchemist-manage--identity min-w-0 max-w-80 shrink-0 flex flex-col justify-center{{ top_start.back ? ' border-l border-neutral-700 pl-3' }}">
             <div class="neo-alchemist-manage--title truncate text-sm font-semibold leading-tight">{{ top_title }}</div>
             {% if top_status %}
-              <div class="neo-alchemist-manage--top-status flex items-center gap-2 mt-0.5 text-xs text-base-900-content/75 whitespace-nowrap">{{ top_status }}</div>
+              <div class="neo-alchemist-manage--top-status flex items-center gap-2 mt-0.5 text-xs text-neutral-900-content/75 whitespace-nowrap">{{ top_status }}</div>
             {% endif %}
           </div>
         {% endif %}
@@ -50,7 +50,7 @@
     the only way up and down the tree. Always there while that editor is, so
     selecting never shifts anything.
   #}
-  <nav class="neo-alchemist--crumbs flex-none bg-base-800 text-base-800-content border-t border-base-0/5 shadow z-40" aria-label="{{ 'Selection'|t }}" hidden data-alchemist-ignore data-alchemist-nodrag>
+  <nav class="neo-alchemist--crumbs flex-none bg-neutral-800 text-neutral-800-content border-t border-neutral-0/5 shadow z-40" aria-label="{{ 'Selection'|t }}" hidden data-alchemist-ignore data-alchemist-nodrag>
     <div class="neo-alchemist--crumbs-trail flex items-center gap-1 h-10 overflow-x-auto px-3 text-xs [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></div>
   </nav>
 
@@ -77,7 +77,7 @@
     window is narrow and the inspector opens; a panel never does. See
     layersPosition() in components-parent.ts.
   #}
-  <aside id="neo-alchemist-layers" class="neo-alchemist--layers flex-none flex flex-col border-r bg-base-0 text-base-0-content" style="display: none;" aria-label="{{ 'Page'|t }}" data-alchemist-ignore data-alchemist-nodrag>
+  <aside id="neo-alchemist-layers" class="neo-alchemist--layers flex-none flex flex-col border-r bg-neutral-0 text-neutral-0-content" style="display: none;" aria-label="{{ 'Page'|t }}" data-alchemist-ignore data-alchemist-nodrag>
     <div class="neo-alchemist--layers-header flex flex-none items-center justify-between gap-2 border-b px-2 text-sm">
       <span class="neo-alchemist--layers-title px-1 py-2 font-semibold">{{ 'Layers'|t }}</span>
       <button type="button" class="neo-alchemist--layers-close btn btn-xs btn-outline flex-none" title="{{ 'Hide'|t }}">{{ icon('times') }}<span class="sr-only">{{ 'Hide'|t }}</span></button>
@@ -99,7 +99,7 @@
 
     {# The preview area: the scrolling canvas, with the dock floating over it. #}
     <div class="neo-alchemist-manage--preview relative flex flex-auto min-h-0">
-    <div class="neo-alchemist-manage--wrapper relative flex-auto flex bg-base-100 overflow-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]" style="visibility: hidden">
+    <div class="neo-alchemist-manage--wrapper relative flex-auto flex bg-neutral-100 overflow-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]" style="visibility: hidden">
       <div class="neo-alchemist-manage--drag flex items-start justify-center cursor-grab">
         {{ iframe_start }}
         {# <div class="flex scale-75 origin-top"> #}
@@ -115,19 +115,19 @@
               already says which frame is shown.
             #}
             {%
-              set header_classes = 'neo-alchemist--iframe-header flex items-center gap-2 p-2 bg-base-0 text-base-700 text-xs border rounded'
+              set header_classes = 'neo-alchemist--iframe-header flex items-center gap-2 p-2 bg-neutral-0 text-neutral-700 text-xs border rounded'
             %}
             {%
               set label_classes = 'flex items-center gap-2'
             %}
             {%
-              set icon_classes = 'p-1 w-6 h-6 text-center rounded bg-base-500 text-base-500-content'
+              set icon_classes = 'p-1 w-6 h-6 text-center rounded bg-neutral-500 text-neutral-500-content'
             %}
             {%
-              set size_classes = 'neo-alchemist--iframe-size text-xs text-base-400 ml-auto'
+              set size_classes = 'neo-alchemist--iframe-size text-xs text-neutral-400 ml-auto'
             %}
             {%
-              set content_classes = 'relative border rounded bg-base-0'
+              set content_classes = 'relative border rounded bg-neutral-0'
             %}
             <div class="{{ wrap_classes }}" style="width:1538px">
               <div class="{{ header_classes}}">
@@ -153,7 +153,7 @@
                 <iframe class="neo-alchemist--iframe w-full" data-size="tablet" data-src="{{ src_tablet }}" frameborder="0"></iframe>
                 {# Shown while the canvas waits on this frame; see showSize() in
                    component-parent.ts. #}
-                <div class="neo-alchemist--iframe-loading absolute inset-0 items-center justify-center gap-2 bg-base-0/90 text-sm text-base-400">{{ icon('spinner') }}<span>{{ 'Loading preview…'|t }}</span></div>
+                <div class="neo-alchemist--iframe-loading absolute inset-0 items-center justify-center gap-2 bg-neutral-0/90 text-sm text-neutral-400">{{ icon('spinner') }}<span>{{ 'Loading preview…'|t }}</span></div>
               </div>
             </div>
             <div class="{{ wrap_classes }}" style="width:440px">
@@ -167,7 +167,7 @@
                 <iframe class="neo-alchemist--iframe w-full" data-size="mobile" data-src="{{ src_mobile }}" frameborder="0"></iframe>
                 {# Shown while the canvas waits on this frame; see showSize() in
                    component-parent.ts. #}
-                <div class="neo-alchemist--iframe-loading absolute inset-0 items-center justify-center gap-2 bg-base-0/90 text-sm text-base-400">{{ icon('spinner') }}<span>{{ 'Loading preview…'|t }}</span></div>
+                <div class="neo-alchemist--iframe-loading absolute inset-0 items-center justify-center gap-2 bg-neutral-0/90 text-sm text-neutral-400">{{ icon('spinner') }}<span>{{ 'Loading preview…'|t }}</span></div>
               </div>
             </div>
           </div>
@@ -190,9 +190,9 @@
     </div>
 
     {% if form and form_position == 'footer' %}
-      <div class="neo-alchemist--form-footer border-t border-base-0 z-50 top-0 left-0 right-0 flex justify-center text-xs border border-x-0 bg-base-200">
+      <div class="neo-alchemist--form-footer border-t border-neutral-0 z-50 top-0 left-0 right-0 flex justify-center text-xs border border-x-0 bg-neutral-200">
         {%
-          set sizing = 'py-1 px-4 text-base-800 hover:bg-base-100 hover:text-base-950 is-active:bg-base-0 is-active:text-base-950 is-active:font-bold'
+          set sizing = 'py-1 px-4 text-neutral-800 hover:bg-neutral-100 hover:text-neutral-950 is-active:bg-neutral-0 is-active:text-neutral-950 is-active:font-bold'
         %}
         <a class="neo-alchemist-manage--size-expand neo-alchemist--sizing {{ sizing }}" href="#">{{ icon('arrow-to-top') }} {{ 'Form View'|t }}</a>
         <a class="neo-alchemist-manage--size-split neo-alchemist--sizing {{ sizing }}" href="#">{{ icon('compress') }} {{ 'Split View'|t }}</a>
@@ -205,7 +205,7 @@
         clipped column when it finds one — keyed off the layout itself, so a
         form without one is untouched.
       #}
-      <div class="neo-alchemist-manage--form-wrapper flex-auto overflow-auto bg-base-0">
+      <div class="neo-alchemist-manage--form-wrapper flex-auto overflow-auto bg-neutral-0">
         {{ form|neo_class('neo-alchemist-manage--form') }}
       </div>
     {% endif %}
@@ -220,14 +220,14 @@
             and the component's own name is right below it in the identity row.
             Anything louder competes with that.
           #}
-          <div class="flex items-center gap-2 bg-base-950 px-3 py-2">
+          <div class="flex items-center gap-2 bg-neutral-950 px-3 py-2">
             {{ toolbar }}
             {% if toolbar_title %}
-              <span class="text-xs font-semibold text-base-0/75">{{ toolbar_title }}</span>
+              <span class="text-xs font-semibold text-neutral-0/75">{{ toolbar_title }}</span>
             {% endif %}
           </div>
         {% endif %}
-        <div class="neo-alchemist-manage--form-scroll bg-base-0 px-4 grow">
+        <div class="neo-alchemist-manage--form-scroll bg-neutral-0 px-4 grow">
           {{ form|neo_class('neo-alchemist-manage--form p-0 pt-4')|neo_class('mt-0', 'inner_attributes') }}
         </div>
       </div>
@@ -239,7 +239,7 @@
       loaded into the body (components-parent.ts); opened on its own, the edit
       page renders it with its form.
 
-      Its header is the inspector's band, on base-100: who the
+      Its header is the inspector's band, on neutral-100: who the
       component is, where it sits and what can be done to it. The top row
       leads with "‹ Parent", which selects the parent the breadcrumb shows
       (or clears the selection, "‹ Page") — the layout editor's only; the edit
@@ -251,7 +251,7 @@
       asks about unapplied changes in place, with no dialog.
     #}
     {% if dock %}
-      <aside class="neo-alchemist--dock flex-none flex flex-col border-l bg-base-0 text-base-0-content z-40"{% if not (form and form_position == 'dock') %} hidden{% endif %} aria-label="{{ 'Inspector'|t }}" data-alchemist-ignore data-alchemist-nodrag>
+      <aside class="neo-alchemist--dock flex-none flex flex-col border-l bg-neutral-0 text-neutral-0-content z-40"{% if not (form and form_position == 'dock') %} hidden{% endif %} aria-label="{{ 'Inspector'|t }}" data-alchemist-ignore data-alchemist-nodrag>
         <div class="neo-alchemist--dock-header neo-alchemist--dock-band flex-none flex flex-col gap-2 border-b px-4 pt-2 pb-3">
           <div class="flex items-center gap-1 -mx-1">
             {% if dock_close %}

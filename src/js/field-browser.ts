@@ -307,8 +307,8 @@
       chev.textContent = '›';
       row.append(text, chev);
       row.addEventListener('click', () => {
-        col.querySelectorAll('.neo-field-browser--ref').forEach(el => el.classList.remove('is-open', 'bg-base-500/10'));
-        row.classList.add('is-open', 'bg-base-500/10');
+        col.querySelectorAll('.neo-field-browser--ref').forEach(el => el.classList.remove('is-open', 'bg-neutral-500/10'));
+        row.classList.add('is-open', 'bg-neutral-500/10');
         const index = [...this.columns.children].indexOf(col);
         this.loadPane(ref.path, index);
       });

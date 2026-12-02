@@ -55,11 +55,11 @@ final class ComponentTwigLinter {
    * Surfaces that never participate in seam collapsing.
    *
    * NeoBuildInlineEventSubscriber pins the participating surfaces to
-   * bg-default and bg-base-50/100/200/300. `bg-base-0` and `bg-white`
+   * bg-default and bg-neutral-50/100/200/300. `bg-neutral-0` and `bg-white`
    * resolve to the same pixels as bg-default but are deliberately excluded,
    * so a section painting one of them silently keeps its doubled gap.
    */
-  private const NON_COLLAPSING_SURFACES = ['bg-base-0', 'bg-white'];
+  private const NON_COLLAPSING_SURFACES = ['bg-neutral-0', 'bg-white'];
 
   /**
    * Runs every check and returns the warnings, in a stable order.
@@ -383,9 +383,9 @@ final class ComponentTwigLinter {
    *
    * Numbered role shades (text-primary-500, hover:bg-accent-600, …) are the
    * raw brand ramp in every scheme — only the bare tokens, their -hover
-   * steps, the link tokens and the .btn* classes are contrast-managed. Base
-   * is deliberately not matched: the base ramp is scheme-scoped, so
-   * bg-base-100 and friends DO adapt.
+   * steps, the link tokens and the .btn* classes are contrast-managed.
+   * Neutral is deliberately not matched: the neutral ramp is scheme-scoped,
+   * so bg-neutral-100 and friends DO adapt.
    *
    * @param string $twig
    *   The Twig source.
@@ -897,7 +897,7 @@ final class ComponentTwigLinter {
    * component is not a background section and never took part in collapsing
    * anyway. Both must therefore appear in the same class group — the
    * contents of one `{% set … = [...] %}`, one `addClass([...])`, or one
-   * `class="…"` — so a card painting `bg-base-0` inside a `bg-default`
+   * `class="…"` — so a card painting `bg-neutral-0` inside a `bg-default`
    * section is not flagged.
    *
    * @param string $twig
@@ -925,7 +925,8 @@ final class ComponentTwigLinter {
    * Foreground `-content` tokens whose background is never painted.
    *
    * Such a token is the contrast-picked foreground for one specific surface,
-   * so `text-base-900-content` is only guaranteed readable on `bg-base-900`.
+   * so `text-neutral-900-content` is only guaranteed readable on
+   * `bg-neutral-900`.
    * Using it over a different background — the mistake this catches —
    * silently gives up that guarantee.
    *
@@ -941,7 +942,7 @@ final class ComponentTwigLinter {
    */
   public function orphanContentTokens(string $twig): array {
     $twig = $this->stripComments($twig);
-    $pattern = '/(?:[a-z][a-z0-9-]*:)*text-((?:base|primary|secondary|accent)(?:-\d{1,3})?)-content\b/';
+    $pattern = '/(?:[a-z][a-z0-9-]*:)*text-((?:neutral|primary|secondary|accent)(?:-\d{1,3})?)-content\b/';
     if (!preg_match_all($pattern, $twig, $m, PREG_SET_ORDER)) {
       return [];
     }
