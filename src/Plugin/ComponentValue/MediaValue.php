@@ -182,6 +182,7 @@ final class MediaValue extends ComponentValuePluginBase implements ContainerFact
             '#title' => $mediaType->label(),
             '#filename' => Html::getClass($shape->getComponent()->id() . '-' . $shape->id()),
             '#extensions' => static::CONFIG_FILE_EXTENSIONS,
+            '#alt_field' => TRUE,
             '#dependencies' => [
               $component->getConfigDependencyKey() => [
                 $component->getConfigDependencyName(),
@@ -307,6 +308,7 @@ final class MediaValue extends ComponentValuePluginBase implements ContainerFact
         '#title' => $shape->getTitle(),
         '#filename' => Html::getClass($filenameSeed),
         '#extensions' => static::CONFIG_FILE_EXTENSIONS,
+        '#alt_field' => TRUE,
         '#dependencies' => [
           $fieldDefinition->getConfigDependencyKey() => [
             $fieldDefinition->getConfigDependencyName(),
@@ -705,7 +707,12 @@ final class MediaValue extends ComponentValuePluginBase implements ContainerFact
     ]);
     /** @var \Drupal\Core\Field\FieldDefinitionInterface $field */
     $field = $media->getSource()->getSourceFieldDefinition($media->bundle->entity);
-    $media->get($field->getName())->setValue($file);
+    // The alt lives on the config file, as it does on a media entity's
+    // source field; the image shape reads it from there.
+    $media->get($field->getName())->setValue([
+      'target_id' => $file->id(),
+      'alt' => (string) ($configFile->get('alt') ?? ''),
+    ]);
     $this->shape->addCacheableDependency($configFile);
     return $media;
   }

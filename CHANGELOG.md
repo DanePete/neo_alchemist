@@ -1,5 +1,18 @@
 # Changelog
 
+## Config-hosted images take their alt from the config file
+
+An image stored as a `neo_config_file` (in an Alchemist block, a field default layout, or a
+media prop's fallback image) had no alt input and stored none, so it rendered without alt text
+unless the component's examples supplied one, which 3.0 no longer does for placements. The
+upload now shows an "Alternative text" input, which neo_config_file saves on the config file,
+and `MediaValue` passes it to the image like a media entity's alt. The stored value stays
+`{config_file: <id>}`.
+
+Needs the neo_config_file release that adds `alt`; with an older one these images simply have
+no alt. If a component carries a partial `default: {alt: ...}` only to label a config-hosted
+image, set the alt on the upload instead and remove the default.
+
 ## Name a library entry when you create it
 
 A second library entry for the same SDC was saved as `<sdc>_2`, with no way to choose the id. The

@@ -6,6 +6,8 @@ namespace Drupal\Tests\neo_alchemist\Unit\Value;
 
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Entity\EntityStorageInterface;
+use Drupal\Core\Field\FieldDefinitionInterface;
+use Drupal\Core\Field\FieldItemListInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Tests\neo_alchemist\Traits\ShapeDoubleTrait;
@@ -19,7 +21,10 @@ use Drupal\neo_alchemist\Shape\ComponentShapeOptionsInterface;
 use Drupal\neo_alchemist\Shape\ComponentShapePluginInterface;
 use Drupal\neo_alchemist\Shape\ComponentShapeValueInterface;
 use Drupal\neo_alchemist\Plugin\ComponentValue\MediaValue;
+use Drupal\neo_config_file\ConfigFileInterface;
 use Drupal\Tests\UnitTestCase;
+use Drupal\file\FileInterface;
+use Drupal\media\Entity\Media;
 use Drupal\media\MediaSourceInterface;
 use Drupal\media\MediaTypeInterface;
 use PHPUnit\Framework\Attributes\Group;
@@ -159,6 +164,58 @@ class MediaValueTest extends UnitTestCase {
     [$plugin] = $this->mediaPlugin(FALSE, ['default' => ['image' => 'gone']]);
 
     $this->assertSame([], $plugin->provideDefaultValue(['src' => 'EXAMPLE.png']));
+  }
+
+  /**
+   * A config-hosted image carries the alt stored on its config file.
+   *
+   * A config file has no media entity to hold the alt, so the config file
+   * holds it, and the unsaved media the plugin wraps the file in passes it to
+   * the source field item, where the image shape reads it.
+   */
+  public function testConfigFileImageCarriesItsAlt(): void {
+    $file = $this->createMock(FileInterface::class);
+    $file->method('id')->willReturn('7');
+    $configFile = $this->createMock(ConfigFileInterface::class);
+    $configFile->method('getFile')->willReturn($file);
+    $configFile->method('get')->willReturnMap([['alt', 'Cossetta dal 1911']]);
+    $configFiles = $this->createMock(EntityStorageInterface::class);
+    $configFiles->method('load')->with('logo_png')->willReturn($configFile);
+
+    $sourceField = $this->createMock(FieldDefinitionInterface::class);
+    $sourceField->method('getName')->willReturn('field_media_image');
+    $source = $this->createMock(MediaSourceInterface::class);
+    $source->method('getSourceFieldDefinition')->willReturn($sourceField);
+    $items = $this->createMock(FieldItemListInterface::class);
+    $items->expects($this->once())->method('setValue')->with([
+      'target_id' => '7',
+      'alt' => 'Cossetta dal 1911',
+    ]);
+    $media = $this->getMockBuilder(Media::class)
+      ->disableOriginalConstructor()
+      ->onlyMethods(['__get', 'getSource', 'get'])
+      ->getMock();
+    $bundle = (object) ['entity' => $this->createMock(MediaTypeInterface::class)];
+    $media->method('__get')->with('bundle')->willReturn($bundle);
+    $media->method('getSource')->willReturn($source);
+    $media->method('get')->with('field_media_image')->willReturn($items);
+    $mediaStorage = $this->createMock(EntityStorageInterface::class);
+    $mediaStorage->method('create')->willReturn($media);
+
+    $entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
+    $entityTypeManager->method('getStorage')->willReturnMap([
+      ['neo_config_file', $configFiles],
+      ['media', $mediaStorage],
+    ]);
+    $roles = $this->mediaShapeRoles();
+    $roles['media']->method('getValueFromMedia')->with($media)
+      ->willReturn(['src' => '/logo.png', 'alt' => 'Cossetta dal 1911']);
+    $plugin = new MediaValue('media', [], $this->mediaShape($roles), ['default' => ['image' => 'logo_png']], $entityTypeManager);
+
+    $this->assertSame(
+      ['src' => '/logo.png', 'alt' => 'Cossetta dal 1911'],
+      $plugin->provideDefaultValue(['src' => 'EXAMPLE.png']),
+    );
   }
 
   /**

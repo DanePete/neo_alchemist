@@ -216,6 +216,8 @@ Mechanics the "Where to add X" bullet doesn't cover:
 - Lifecycle: `onShapeInit()` (field type / widget / sizes setup) at shape init;
   `onAdd()/onUpdate()/onRemove()` fire from `Component::preSave()/preDelete()` —
   `MediaValue::onRemove()` deletes the `neo_config_file` behind a config-hosted image.
+  A config-hosted image's alt lives on that `neo_config_file` (`getAlt()`), asked for by the
+  element's `#alt_field`; `mediaFromConfigFile()` copies it onto the wrapped media's source item.
 
 ### ComponentSlot (11 plugins)
 
