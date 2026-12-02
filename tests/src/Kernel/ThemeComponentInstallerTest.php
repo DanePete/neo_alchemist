@@ -133,10 +133,15 @@ class ThemeComponentInstallerTest extends KernelTestBase {
     $yaml = (string) file_get_contents($dir . '/na_ejectable.component.yml');
     $this->assertStringContainsString('neo: true', $yaml, 'The theme copy is a real Alchemist component.');
     $this->assertStringNotContainsString('neo: false', $yaml);
+    // The copy is not a source to install from: left in, validate flagged it
+    // ("`neo_install: true` with `neo: true`") on every ejected component.
+    $this->assertStringNotContainsString('neo_install', $yaml);
 
     // The source is untouched — it stays out of the picker.
     $source = $this->container->get('plugin.manager.sdc')->getDefinition(self::COMPONENT);
-    $this->assertStringContainsString('neo: false', (string) file_get_contents($source['path'] . '/na_ejectable.component.yml'));
+    $sourceYaml = (string) file_get_contents($source['path'] . '/na_ejectable.component.yml');
+    $this->assertStringContainsString('neo: false', $sourceYaml);
+    $this->assertStringContainsString('neo_install: true', $sourceYaml);
   }
 
   /**

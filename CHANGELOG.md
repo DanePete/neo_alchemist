@@ -1,5 +1,16 @@
 # Changelog
 
+## Ejected theme copies no longer carry `neo_install: true`
+
+Ejecting a module's component (`drush neo:alchemist:eject`, or a module install) copied its
+`.component.yml` into the theme and flipped `neo: false` to `neo: true`, but left
+`neo_install: true` in place. `drush neo:alchemist:validate` then warned about every copy, and
+each site had to strip the line by hand (rhls, after neo_commerce 1.3's cart components).
+
+- `ThemeComponentInstaller` removes the `neo_install` line from the copy as it enables it. The
+  module's own source keeps it.
+- Copies already in a theme are left as they are: delete the line from them once.
+
 ## "Add media" is no longer stored as a media value, and pages that stored it render again
 
 A media prop's form holds a submit button, "Add media", inside the prop's value, and Drupal puts

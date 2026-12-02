@@ -257,10 +257,13 @@ final class ThemeComponentInstaller {
    * Turns the copied component into a real Alchemist component.
    *
    * The source declares `neo: false` so it stays out of the picker; the theme
-   * copy is the one that should appear, so that single line is flipped. This is
-   * a targeted line rewrite rather than a Yaml decode/encode round-trip on
-   * purpose — these files carry the comments explaining how the component is
-   * meant to be used, and a round-trip would discard every one of them.
+   * copy is the one that should appear, so that single line is flipped. The
+   * copy is not a source to install from, so its `neo_install` line goes:
+   * left in, validate flagged every ejected component for declaring both.
+   * These are targeted line rewrites rather than a Yaml decode/encode
+   * round-trip on purpose — these files carry the comments explaining how the
+   * component is meant to be used, and a round-trip would discard every one
+   * of them.
    */
   protected function enableCopy(string $componentId, string $file): void {
     if (!is_file($file)) {
@@ -271,11 +274,13 @@ final class ThemeComponentInstaller {
       return;
     }
     $yaml = (string) file_get_contents($file);
+    $yaml = (string) preg_replace('/^neo_install:[^\n]*\n?/m', '', $yaml, 1);
     $enabled = preg_replace('/^neo:[ \t]*false[ \t]*$/m', 'neo: true', $yaml, 1);
     if ($enabled !== NULL && $enabled !== $yaml) {
       file_put_contents($file, $enabled);
       return;
     }
+    file_put_contents($file, $yaml);
     // Already true is fine. Anything else means the source no longer carries
     // a line to flip, and a theme copy without `neo: true` is invisible in
     // the picker for no discoverable reason, so say so rather than ship it
