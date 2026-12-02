@@ -11,8 +11,9 @@ neo-component skills.
 
 - **`validate`'s orphaned-ink check** (`orphanContentTokens()`) now matches `neutral` instead of
   `base`: `text-neutral-900-content` without a `bg-neutral-900` warns.
-- **Needs neo_color 2.0.** Sites migrate their own templates with
-  `drush neo:color:migrate-neutral`.
+- **Requires neo_color `^2`.** Sites migrate their own templates with
+  `drush neo:color:migrate-neutral`, and `drush neo:alchemist:validate` warns on any `base`
+  color left in a component.
 
 ## Config-hosted images take their alt from the config file
 
@@ -92,6 +93,10 @@ size, heading size) and neo_animate's animate props carry a `default` equal to t
 example, so a style prop without examples of its own starts where it did.
 
 ### Upgrading from 2.x
+
+3.0 ships together with neo_color 2.0 (the `base` palette renamed `neutral`): one upgrade
+window, both migrations, one page comparison. Follow the combined order in neo_color's CHANGELOG
+("Upgrading from 1.x"); the steps below are its step 5.
 
 Any prop whose author `examples` were meant as a default needs a `default:`. Most sites have
 plenty: style props (an `animate` effect, a hero `height`, a `spacing`), fixed alt texts,

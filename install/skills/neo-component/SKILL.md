@@ -880,6 +880,12 @@ Rules of thumb:
 - **`component-bg`** marker: add it (alongside `bg-default`) to a background-section root so two adjacent sections rendering the **same color** collapse their doubled spacing into a single, continuous-background gap. "Same color" is **computed at build time** from the actual neo_color token values — `scheme-default` next to a no-scheme section collapses (identical pixels), and transparent components (no `component-bg`) collapse against neighbors matching the **page background**. `bg-default` next to `bg-neutral-100` under one scheme stays two colors and keeps its full separation. Recognized surfaces: `bg-default`, `bg-neutral-50/100/200/300`; anything else never collapses (fails safe; extend via `hook_neo_alchemist_component_bg_surfaces_alter()`). The editor opts a section out with the `gap` prop's `keep` option (or hand-add `component-bg-flush-none`).
 - **Colors:** apply `bg-default` (scheme-reactive) where you want a surface fill — text and borders inside a scheme then adapt **automatically with no class** (see next section). Use the `neutral|primary|secondary|accent` palettes (shades `-0…-950`, with `-content` foreground pairings, e.g. `bg-primary text-primary-content`) for emphasis. Full details in [web/modules/contrib/neo_alchemist/STYLING.md](web/modules/contrib/neo_alchemist/STYLING.md).
 - **Prefer `neutral`; gray is a fallback.** Use `neutral` / `bg-default` for neutrals in components you author — that's the house style — and convert `gray-*` to `neutral-*` when adapting pasted markup. As a safety net, Tailwind's other gray scales (`gray`, `slate`, `zinc`, `stone`) auto-fall back to `neutral` when those pallets aren't enabled, so copied markup using `bg-gray-100`, `text-slate-700`, etc. still renders correctly and stays scheme-reactive. (Non-neutral colors like `blue`/`red` are **not** aliased.)
+- **`text-base` is the 1rem font size; `base-*` colors are gone.** Before neo_color 2.0 the
+  neutral palette was called `base`, so `text-base` was a color and `bg-base-100` a surface. Now
+  `text-base` is Tailwind's 1rem size, the old color is `text-neutral`, and `base-*` utilities
+  generate nothing at all. Markup copied from an older component or site: run
+  `drush neo:color:migrate-neutral <path>`; `drush neo:alchemist:validate` warns on any `base`
+  color a component still uses.
 
 ### What the scheme system handles for you
 
