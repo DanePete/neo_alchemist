@@ -913,11 +913,16 @@ them literally in the twig/yml.
   (`text-primary-600`) always stay the raw brand ramp. That asymmetry is why a
   hand-picked shade that looks right in one scheme breaks under the others —
   and `drush neo:alchemist:validate` warns about numbered role shades in any
-  component that declares a `scheme` prop. Deliberate raw-brand decor is fine
-  (a badge sitting on a photo rather than the scheme's surface): list those
-  exact classes under a top-level `fixed_shades:` key in the `.component.yml`,
-  with a comment saying why, and the warning drops them. A shade the list does
-  not name still warns.
+  component that declares a `scheme` prop. Numbered shades are not fixed either: a
+  scheme can give a role another palette (coss's dark scheme turns `accent-500`
+  rust). **A brand color that must look the same in every scheme** (gold on a
+  photo, a badge on an image) uses the fixed twin `{role}-fixed-{shade}`
+  (`text-accent-fixed-500`, `bg-primary-fixed-500`, with `-content` inks), which
+  no scheme re-scopes, follows the palette when it changes, and `validate` does
+  not flag. Never hard-code the hex. Keep it off the scheme surface, where it can
+  fail contrast. Other deliberate raw-shade uses: list those exact classes under
+  a top-level `fixed_shades:` key in the `.component.yml`, with a comment saying
+  why, and the warning drops them. A shade the list does not name still warns.
 - Every color has an adaptive **hover step**: `text-primary hover:text-primary-hover`
   is the scheme-safe replacement for the old `text-primary-500 hover:text-primary-600`
   idiom. The `-hover` token is the next perceptibly different pick in every scheme

@@ -75,6 +75,7 @@ Each palette gives you:
 | `{prop}-{palette}-{shade}-content` | `text-base-500-content` | Readable foreground on a specific shade |
 | `{prop}-{palette}-hover` | `hover:text-primary-hover` | The default color's **adaptive hover step** — contrast-picked per scheme. Pair as `text-primary hover:text-primary-hover`; never `hover:text-primary-600` (numbered shades don't adapt) |
 | `{prop}-{palette}-hover-content` | `text-primary-hover-content` | Readable foreground on the hover color (for hover fills) |
+| `{prop}-{role}-fixed-{shade}` | `text-accent-fixed-500` | The role's **root** brand shade, identical in every scheme (`primary`, `secondary`, `accent`, `base` only). For brand color on a photo or a fixed fill; never for text on the scheme surface, where it can fail contrast |
 
 `shadow-{shade}` is also available (from the base palette), plus `white`/`black`
 aliases (mapped to `base-0` / `base-950`).
