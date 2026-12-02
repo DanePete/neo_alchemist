@@ -259,7 +259,7 @@
         refs.className = 'neo-field-browser--refs shrink-0 border-t overflow-y-auto max-h-44';
         const sep = sectionHeading(t('Follow a reference'));
         // Sticky, so it must be genuinely opaque: `form-item-bg` is the real
-        // utility (`bg-form-item-base` resolved to an undefined --color-* var),
+        // utility (`bg-form-item-neutral` resolved to an undefined --color-* var),
         // the mt-1 margin is a strip the background never covers, and z-10
         // keeps the rows scrolling under it rather than over.
         sep.classList.remove('mt-1');
