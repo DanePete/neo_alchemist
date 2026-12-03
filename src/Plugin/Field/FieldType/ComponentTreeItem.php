@@ -983,7 +983,7 @@ class ComponentTreeItem extends FieldItemBase implements RenderableInterface, Co
         }
         $versionBefore = $drafts->version($this);
         $drafts->set($this, $this->getValue(), $this->loadedDraftVersion);
-        $step = $this->historyStep ?? ['label' => (string) t('Edit layout'), 'uuid' => NULL];
+        $step = $this->historyStep ?? ['label' => (string) $this->t('Edit layout'), 'uuid' => NULL];
         $this->historyStep = NULL;
         $this->getEditorHistory()->record($this, $before, $versionBefore, $step['label'], $step['uuid']);
         return SAVED_UPDATED;
@@ -1160,8 +1160,9 @@ class ComponentTreeItem extends FieldItemBase implements RenderableInterface, Co
    *
    * The read-only pre-check the publish form runs while validating, so a stale
    * publish is refused with a form-level error rather than throwing mid-submit
-   * (the component form checks the layout: draftLayoutConflict()). It delegates to the store, which owns the comparison and the
-   * last-editor attribution the write-time guard uses too.
+   * (the component form checks the layout: draftLayoutConflict()). It delegates
+   * to the store, which owns the comparison and the last-editor attribution the
+   * write-time guard uses too.
    *
    * @param int|null $loadedVersion
    *   The draft version the session loaded, or NULL for no check.
