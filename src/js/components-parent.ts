@@ -956,8 +956,10 @@
       if (layerUuid === null) {
         return;
       }
-      // Check if target has data-alchemist-ignore
-      if (e.target instanceof HTMLElement && (e.target.dataset.alchemistIgnore !== undefined || e.target.closest('[data-alchemist-ignore]'))) {
+      // The editor's own controls are not the canvas. Element, not HTMLElement:
+      // a press on a button lands on its icon, which is an SVG, and taken for
+      // the canvas it let the component go before the button's click ran.
+      if (e.target instanceof Element && e.target.closest('[data-alchemist-ignore]')) {
         return;
       }
       // If mouse hasn't moved, we blur the component.

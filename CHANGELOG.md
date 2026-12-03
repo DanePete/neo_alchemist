@@ -1,5 +1,12 @@
 # Changelog
 
+## The buttons beside a selected component work when you press their icon
+
+Pressing the trash on a selected component's rail deselected the component and deleted nothing.
+The press lands on the icon, an SVG, which the editor took for a click on the empty canvas. The
+same went for Duplicate, the moves and the ＋ buttons. Keyboard shortcuts and the inspector's ⋯
+menu were not affected.
+
 ## Ejected theme copies no longer carry `neo_install: true`
 
 Ejecting a module's component (`drush neo:alchemist:eject`, or a module install) copied its
