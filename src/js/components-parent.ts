@@ -2528,24 +2528,40 @@
       method: 'html',
       progress: { type: 'none' },
     } as any);
-    const success = ajax.success;
-    ajax.success = function (this: any, response: any, status: string) {
+    const unavailable = Drupal.t('The form could not be loaded. Select the component again to retry.');
+    // The queue's own promise: ajax.success() may be wrapped by a module that
+    // does not return it, as neo_loader did up to 1.2.0.
+    const queue = ajax.commandExecutionQueue;
+    ajax.commandExecutionQueue = function (this: any, response: any, status: string) {
+      if (token !== inspectorLoadToken) {
+        return Promise.resolve();
+      }
+      return queue.call(this, response, status).finally(() => {
+        // Nothing was inserted (a stylesheet or script failed to load, which
+        // core only logs): say so rather than promise a form.
+        if (token === inspectorLoadToken && dockBody.getAttribute('aria-busy') === 'true') {
+          inspectorEmpty(unavailable);
+        }
+      });
+    };
+    // The response is not the form yet: core first waits for the CSS and JS
+    // the form brings, which can take seconds. The skeleton stays until the
+    // form replaces it, and a form whose component was left meanwhile is
+    // dropped.
+    const insert = ajax.commands.insert;
+    ajax.commands.insert = function (this: any, ...args: any[]) {
       if (token !== inspectorLoadToken) {
         return;
       }
       inspectorSkeletonCancel();
       dockBody.removeAttribute('aria-busy');
-      // Gone before the response inserts anything: a response that inserts
-      // no form must not leave the skeleton promising one.
-      dockBody.querySelector('.neo-alchemist--dock-skeleton')?.remove();
-      return success.call(this, response, status);
+      return insert.apply(this, args);
     };
     // Left up, the skeleton would claim a form is still coming.
     const error = ajax.error;
     ajax.error = function (this: any, ...args: any[]) {
       if (token === inspectorLoadToken) {
-        dockBody.removeAttribute('aria-busy');
-        inspectorEmpty(Drupal.t('The form could not be loaded. Select the component again to retry.'));
+        inspectorEmpty(unavailable);
       }
       return error.apply(this, args);
     };

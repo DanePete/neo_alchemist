@@ -1,5 +1,12 @@
 # Changelog
 
+## The inspector's loading skeleton stays until the form is there
+
+Selecting a component cleared the skeleton as soon as the server answered, then left the inspector
+blank while the form's stylesheets and scripts downloaded: seconds, on a slow connection. A form
+whose component was left meanwhile no longer lands in the inspector, and one whose files fail to
+load says so.
+
 ## The Add component modal shows its title once
 
 The modal's header and the editor's own band under it both read "Add Button to Demo: Full". In a
