@@ -77,9 +77,10 @@ class MediaImageSizeValueTest extends UnitTestCase {
   }
 
   /**
-   * A shape answering the one question this modifier asks it.
+   * A shape answering the two questions this modifier asks it.
    *
-   * The stored override is a value-role question, and it is the only one: the
+   * Both are value-role questions: the stored override, and whether a value
+   * holds an image at all, which is answered by ImageShape's own contract. The
    * plugin decides everything else from its own configuration and from what
    * the pipeline hands it.
    *
@@ -91,6 +92,8 @@ class MediaImageSizeValueTest extends UnitTestCase {
   private function sizeShape(mixed $overrideValue, array $capabilities = []): ComponentShapePluginInterface {
     $value = $this->shapeRole(ComponentShapeValueInterface::class);
     $value->method('getOverrideValue')->willReturn($overrideValue);
+    $image = (new \ReflectionClass(ImageShape::class))->newInstanceWithoutConstructor();
+    $value->method('isProvidedValueEmpty')->willReturnCallback($image->isProvidedValueEmpty(...));
     return $this->shapeDouble([$value], $capabilities);
   }
 
@@ -147,6 +150,20 @@ class MediaImageSizeValueTest extends UnitTestCase {
 
     $this->assertNull($value['size']);
     $this->assertSame('a.png', $value['src']);
+  }
+
+  /**
+   * An image prop with no image stays empty.
+   *
+   * Given a size, it is an image without a `src`: SDC refuses it, and the page
+   * goes down. `size` alone is what the default pass seeds, and what a
+   * placement saved without a pick stores.
+   */
+  public function testModifyLeavesAnEmptyImageEmpty(): void {
+    $this->assertSame([], $this->plugin()->modifyValue([]));
+    $this->assertSame([], $this->plugin()->modifyValue(NULL));
+    $this->assertSame([], $this->plugin()->modifyValue(['size' => NULL]));
+    $this->assertSame([], $this->plugin()->modifyValue(['size' => 'hero']));
   }
 
   /**

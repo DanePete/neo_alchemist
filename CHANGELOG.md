@@ -1,5 +1,12 @@
 # Changelog
 
+## An image prop with sizes no longer breaks the page when it has no image
+
+With the **Media Image Size** modifier on an image prop, a placement with no image picked failed
+with "The property src is required": the modifier gave the empty value a size, which made it an
+image without a `src`. Before 3.0 the component's example image hid this. It showed when adding
+such a component and on pages saved without a pick. The modifier now leaves an empty image empty.
+
 ## Clicking away from a component keeps your changes
 
 On a page's layout, moving on from a component you had edited asked "Apply changes to…?" and

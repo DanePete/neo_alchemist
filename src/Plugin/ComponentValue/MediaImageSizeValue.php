@@ -182,6 +182,11 @@ final class MediaImageSizeValue extends ComponentValuePluginBase {
         return $size['size']['dimensions'] ?? [];
       }
     }
+    elseif ($this->shape->isProvidedValueEmpty($value)) {
+      // No image: a size would make it an image without a `src`, which SDC
+      // refuses.
+      return [];
+    }
     else {
       if ($size = $this->getSize($value['size'] ?? NULL)) {
         $value['size'] = $size['size']['dimensions'] ?? [];
