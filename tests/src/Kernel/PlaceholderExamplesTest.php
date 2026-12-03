@@ -273,7 +273,15 @@ class PlaceholderExamplesTest extends HybridFieldKernelTestBase {
     $rows = $this->container->get('neo_alchemist.example_defaults_report')->collect('neo_alchemist_test:' . self::ID);
     $prefix = 'neo_alchemist_test:' . self::ID . '.';
     $this->assertEqualsCanonicalizing(
-      array_map(fn ($prop) => $prefix . $prop, ['authored_photo', 'centered', 'rows', 'sized']),
+      array_map(fn ($prop) => $prefix . $prop, [
+        'authored_file',
+        'authored_photo',
+        'authored_video',
+        'centered',
+        'photo_rows',
+        'rows',
+        'sized',
+      ]),
       array_keys($rows),
       'Only the props whose placement value came from author examples.'
     );

@@ -176,6 +176,12 @@ services:
   # Which heading is the page's H1. Holds per-request state (the trees marked
   # as page content and their walks), so it is not shared across requests.
   # drush neo:alchemist:h1-report: which pages to check, and one page's H1s.
+  # The component author's examples a component added in the editor starts
+  # with: storing what the add preview showed, and finding what was left.
+  neo_alchemist.sample_content:
+    class: Drupal\neo_alchemist\SampleContent
+    arguments: ['@plugin.manager.neo_component_shape', '@renderer']
+
   # Migration to 3.0: which props placements took from their examples, and
   # writing a `default:` for the ones that were meant.
   neo_alchemist.example_defaults_report:

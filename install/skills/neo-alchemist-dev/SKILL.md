@@ -205,6 +205,14 @@ Mechanics the "Where to add X" bullet doesn't cover:
   shapes first (`getPropShapesAll(NULL, TRUE)`, as `ComponentTreeHydrated` does): building a
   child can feed its seed into the parent's value, so `getPropValues()` alone can differ from
   the page. Pinned by `PlaceholderExamplesTest`, `ComponentYmlDefaultWriterTest`.
+- **Being added is the one exception.** `InstanceComponentAddController` and the add form's preview
+  call `setAdding()`, and `resolveSeed()` then starts editable content props from the **author's**
+  examples with `default` merged over. On save `SampleContent::keep()` stores what only that showed
+  (a prop on its default option, as every image starts, stores nothing otherwise) by comparing the
+  instance with a copy that is not being added. A media sample is stored whole, in SDC format
+  (`{src, alt, …}`, no `target_id`), and `MediaValue` carries it through later edits in a `sample`
+  value element. `SampleContent::leftovers()` feeds the warning before a layout goes live: stored
+  **and** rendered samples only. Pinned by `SampleContentTest`.
 - `provideOverrideValue()` carries authored content; **no shipped plugin implements it**,
   and `ComponentValueProcessingModeScopeTest` fails if one appears.
 - A plugin that stores configuration must declare

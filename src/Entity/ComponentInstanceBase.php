@@ -51,6 +51,13 @@ abstract class ComponentInstanceBase extends Component implements ComponentInsta
   protected ?array $values;
 
   /**
+   * Whether this instance is being added in the editor.
+   *
+   * @var bool
+   */
+  protected bool $adding = FALSE;
+
+  /**
    * {@inheritdoc}
    */
   public function __construct(array $values, $entity_type) {
@@ -58,6 +65,25 @@ abstract class ComponentInstanceBase extends Component implements ComponentInsta
       $values['uuid'] = $this->uuidGenerator()->generate();
     }
     parent::__construct($values, $entity_type);
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  public function setAdding(bool $adding = TRUE): self {
+    if ($this->adding !== $adding) {
+      $this->adding = $adding;
+      // Every value resolved so far started from the other rule.
+      $this->propShapes = NULL;
+    }
+    return $this;
+  }
+
+  /**
+   * {@inheritDoc}
+   */
+  public function isAdding(): bool {
+    return $this->adding;
   }
 
   /**

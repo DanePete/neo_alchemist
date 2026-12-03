@@ -220,6 +220,22 @@ final class MediaValue extends ComponentValuePluginBase implements ContainerFact
   public function formAlter(array &$element, FormStateInterface $form_state) {
     $preview = NULL;
     $shape = $this->getShape();
+    if ($sample = $this->getStoredSample()) {
+      // No control of the form holds it, so it travels beside them.
+      // @see ::massageValuesAlter()
+      $element['sample'] = [
+        '#type' => 'value',
+        '#value' => $sample,
+      ];
+      if ($shape instanceof ComponentShapeMediaPluginInterface && ($previewBuild = $shape->getDefaultPreview())) {
+        $preview['default'] = $previewBuild + ['#weight' => -10];
+      }
+      $preview['empty_selection'] = [
+        '#markup' => '<div class="description">' . $this->t('Showing the sample @label.', [
+          '@label' => strtolower($shape->getTitle()),
+        ]) . '</div>',
+      ];
+    }
     if ($shape->getOptionDefault()->isEnabled()) {
       if ($shape instanceof ComponentShapeMediaPluginInterface) {
         $previewBuild = $shape->getDefaultPreview();
@@ -316,6 +332,9 @@ final class MediaValue extends ComponentValuePluginBase implements ContainerFact
         ],
         '#default_value' => $shape->getFieldItemValue()['config_file'] ?? NULL,
       ];
+      if ($sample) {
+        $element['preview'] = $preview;
+      }
       return;
     }
     if (!empty($element['widget'])) {
@@ -388,6 +407,26 @@ final class MediaValue extends ComponentValuePluginBase implements ContainerFact
   }
 
   /**
+   * The sample this placement stores in place of media, if any.
+   *
+   * A component added in the editor keeps the sample its preview showed until
+   * the author picks media of their own.
+   *
+   * @return array
+   *   The sample, in the shape's SDC format, or an empty array.
+   *
+   * @see \Drupal\neo_alchemist\SampleContent::keep()
+   */
+  private function getStoredSample(): array {
+    $shape = $this->getShape();
+    if (!$shape instanceof ComponentShapeMediaPluginInterface || $shape->getOptionDefault()->isEnabled()) {
+      return [];
+    }
+    $value = $shape->getFieldItemValue();
+    return !empty($value['src']) && empty($value['target_id']) && empty($value['config_file']) ? $value : [];
+  }
+
+  /**
    * Submit handler for ajax override.
    */
   public static function submitOverride(array $form, FormStateInterface $form_state) {
@@ -445,6 +484,11 @@ final class MediaValue extends ComponentValuePluginBase implements ContainerFact
    */
   public function massageValuesAlter(?array &$values, array $submitted_values, array $original_values, array $form, FormStateInterface $form_state): void {
     $shape = $this->getShape();
+    // Set by ::formAlter(), never by the browser.
+    $sample = $shape->getOptionDefault()->isEnabled() ? NULL : ($submitted_values['sample'] ?? NULL);
+    if (is_array($values)) {
+      unset($values['sample']);
+    }
 
     if ($shape instanceof ComponentShapeMediaPluginInterface && $shape->getScope() === 'field' && $this->getImageMediaType()) {
       // Config-hosted values are stored as neo_config_file references.
@@ -474,7 +518,7 @@ final class MediaValue extends ComponentValuePluginBase implements ContainerFact
           $shape->setOptions($revealed);
         }
       }
-      $values = $configFileId ? ['config_file' => $configFileId] : NULL;
+      $values = $configFileId ? ['config_file' => $configFileId] : $sample;
       return;
     }
 
@@ -486,6 +530,11 @@ final class MediaValue extends ComponentValuePluginBase implements ContainerFact
       if ($values === []) {
         $values = NULL;
       }
+    }
+
+    if ($sample && empty($values['target_id'])) {
+      $values = $sample;
+      return;
     }
 
     $trigger = $form_state->getTriggeringElement();

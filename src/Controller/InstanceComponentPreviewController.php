@@ -152,7 +152,9 @@ final class InstanceComponentPreviewController extends ControllerBase {
    *   The render array.
    */
   protected function single(ComponentTreeItem $neo_field, string $uuid, string $component, ?array $draft = NULL) {
-    if (!$neo_field->hasComponent($uuid)) {
+    // Not in the layout yet: this is the add form's preview.
+    $adding = !$neo_field->hasComponent($uuid);
+    if ($adding) {
       $neo_field->addComponent($uuid, $component);
     }
 
@@ -162,6 +164,7 @@ final class InstanceComponentPreviewController extends ControllerBase {
 
     $this->markPageContent($neo_field);
     $component = $neo_field->getComponent($uuid);
+    $component->setAdding($adding);
     $component->setInstancePreview(TRUE);
     $renderable = $component->toRenderable(routeMatch: $this->routeMatch);
     return [

@@ -29,6 +29,7 @@ use Drupal\neo_alchemist\EditorState\EditorScratchStore;
 use Drupal\neo_alchemist\Value\ComponentValuePanelBuilder;
 use Drupal\neo_icon\IconTrait;
 use Drupal\neo_tooltip\Tooltip;
+use Drupal\neo_alchemist\SampleContent;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -110,6 +111,13 @@ final class InstanceComponentForm extends ContentEntityForm {
   protected $propValueHarvester;
 
   /**
+   * The sample content service.
+   *
+   * @var \Drupal\neo_alchemist\SampleContent
+   */
+  protected $sampleContent;
+
+  /**
    * {@inheritdoc}
    */
   public static function create(ContainerInterface $container) {
@@ -120,6 +128,7 @@ final class InstanceComponentForm extends ContentEntityForm {
       $container->get('neo_alchemist.editor_scratch_store'),
       $container->get('neo_alchemist.value_panel_builder'),
       $container->get('neo_alchemist.prop_value_harvester'),
+      $container->get('neo_alchemist.sample_content'),
     );
   }
 
@@ -138,12 +147,15 @@ final class InstanceComponentForm extends ContentEntityForm {
    *   The value panel builder.
    * @param \Drupal\neo_alchemist\ComponentPropValueHarvester $prop_value_harvester
    *   The prop value harvester.
+   * @param \Drupal\neo_alchemist\SampleContent $sample_content
+   *   The sample content service.
    */
-  public function __construct(EntityRepositoryInterface $entity_repository, EntityTypeBundleInfoInterface $entity_type_bundle_info, TimeInterface $time, EditorScratchStore $scratch_store, ComponentValuePanelBuilder $value_panel_builder, ComponentPropValueHarvester $prop_value_harvester) {
+  public function __construct(EntityRepositoryInterface $entity_repository, EntityTypeBundleInfoInterface $entity_type_bundle_info, TimeInterface $time, EditorScratchStore $scratch_store, ComponentValuePanelBuilder $value_panel_builder, ComponentPropValueHarvester $prop_value_harvester, SampleContent $sample_content) {
     parent::__construct($entity_repository, $entity_type_bundle_info, $time);
     $this->scratchStore = $scratch_store;
     $this->valuePanelBuilder = $value_panel_builder;
     $this->propValueHarvester = $prop_value_harvester;
+    $this->sampleContent = $sample_content;
   }
 
   /**
@@ -1083,8 +1095,11 @@ final class InstanceComponentForm extends ContentEntityForm {
     $this->instance->setRebuilding(FALSE);
     $form_state->setRedirectUrl($this->instance->toUrl());
 
+    // What the add preview showed is what the page gets.
+    $values = $this->sampleContent->keep($this->instance);
+    $this->instance->setAdding(FALSE);
+
     // Update shapes.
-    $values = $this->instance->getValues();
     foreach ($this->instance->getPropShapes() as $propName => $shape) {
       $values['props'][$propName] = $shape->massageFinalValues($values['props'][$propName] ?? []);
     }
@@ -1129,6 +1144,10 @@ final class InstanceComponentForm extends ContentEntityForm {
       '%label' => $fieldItem->belongsToFieldConfig() ? $this->entityTypeManager->getDefinition($fieldDefinition->getTargetEntityTypeId())->getLabel() : $this->entity->label(),
       '%field_label' => $fieldDefinition->getLabel(),
     ]));
+    // No publish step follows here, where the same warning would be given.
+    if ($fieldItem->belongsToFieldConfig() && $this->sampleContent->leftovers($fieldItem, $this->instance->uuid())) {
+      $this->messenger()->addWarning($this->t('%name still shows sample content.', ['%name' => $this->instance->label()]));
+    }
 
     return $result;
   }

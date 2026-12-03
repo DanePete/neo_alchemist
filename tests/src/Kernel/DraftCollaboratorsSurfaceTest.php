@@ -211,11 +211,15 @@ class DraftCollaboratorsSurfaceTest extends HybridFieldKernelTestBase {
     $currentUser->setAccount($carol);
     $store->set($item, ['tree' => '{"c":3}', 'props' => '[]']);
 
+    $arguments = [
+      $this->container->get('plugin.manager.field.widget'),
+      $this->container->get('neo_alchemist.sample_content'),
+    ];
     // Carol is the publisher: the confirmation names Jane, not the publisher.
     // The subclass reaches the form's protected description, which this
     // module's own test may do of its own internal class.
     // @phpstan-ignore classExtendsInternalClass.classExtendsInternalClass
-    $form = new class($this->container->get('plugin.manager.field.widget')) extends InstanceComponentPublishForm {
+    $form = new class(...$arguments) extends InstanceComponentPublishForm {
 
       /**
        * Renders the confirmation description with the draft context set.

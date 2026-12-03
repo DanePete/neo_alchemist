@@ -500,6 +500,41 @@ class MediaValueTest extends UnitTestCase {
   }
 
   /**
+   * A stored sample is kept until media takes its place, in both scopes.
+   *
+   * A component added in the editor keeps the sample image its preview showed.
+   * The media widget and the upload know nothing of it, so editing anything
+   * else on the component would drop it.
+   */
+  public function testStoredSampleIsKeptUntilReplaced(): void {
+    $sample = ['src' => 'https://example.com/a.png', 'alt' => 'A'];
+    $formState = $this->createMock(FormStateInterface::class);
+    $formState->method('getTriggeringElement')->willReturn([]);
+
+    [$plugin] = $this->mediaPlugin(FALSE);
+    $values = [];
+    $plugin->massageValuesAlter($values, ['sample' => $sample], [], [], $formState);
+    $this->assertSame($sample, $values, 'Editing something else keeps it.');
+
+    $values = ['target_id' => 5];
+    $plugin->massageValuesAlter($values, ['sample' => $sample], [], [], $formState);
+    $this->assertSame(['target_id' => 5], $values, 'Picked media replaces it.');
+
+    [$plugin] = $this->mediaPlugin(TRUE);
+    $values = [];
+    $plugin->massageValuesAlter($values, ['sample' => $sample], [], [], $formState);
+    $this->assertEmpty($values, 'Going back to the default drops it.');
+
+    [$plugin] = $this->configFilePlugin('image');
+    $values = [];
+    $plugin->massageValuesAlter($values, ['sample' => $sample], [], [], $formState);
+    $this->assertSame($sample, $values, 'A default layout or block keeps it too.');
+
+    $plugin->massageValuesAlter($values, ['sample' => $sample, 'config_file' => 'file'], [], [], $formState);
+    $this->assertSame(['config_file' => 'file'], $values, 'An upload replaces it.');
+  }
+
+  /**
    * An empty config-scope value is dropped rather than stored as an empty one.
    *
    * The NULL is deliberate. It is how the shape is told there is no value at

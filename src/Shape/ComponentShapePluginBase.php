@@ -2181,6 +2181,10 @@ abstract class ComponentShapePluginBase extends PluginBase implements ComponentS
    * nothing for the prop (added after it was saved, an image left on its
    * default, a library entry prop nothing binds); see ExampleSeedRule.
    *
+   * While a component is being added in the editor, its content props start
+   * from the author's examples with `default` merged over them, and saving
+   * stores what that showed (see SampleContent).
+   *
    * Two exceptions keep their examples. A required prop, so SDC is never
    * handed it empty. And a child whose examples are what its parent supplied
    * (the parent's own resolved value, providers included): that is how a
@@ -2216,6 +2220,9 @@ abstract class ComponentShapePluginBase extends PluginBase implements ComponentS
     if (ExampleSeedRule::isLegacy()) {
       return $this->resolveLegacySeed($schema, $required);
     }
+    if ($this->startsFromSamples($schema)) {
+      return $this->resolveSampleSeed($schema);
+    }
     if (array_key_exists('default', $schema)) {
       return $schema['default'];
     }
@@ -2223,6 +2230,70 @@ abstract class ComponentShapePluginBase extends PluginBase implements ComponentS
       return $schema['examples'] ?? NULL;
     }
     return NULL;
+  }
+
+  /**
+   * Whether a prop starts from its author's examples.
+   *
+   * Only while the component is being added in the editor, and only content
+   * the editor can change: a style starts from its `default`, and a prop bound
+   * to data or locked by the site builder is not the author's to fill.
+   *
+   * @param array $schema
+   *   The prop's schema.
+   *
+   * @return bool
+   *   TRUE to start from the author's examples.
+   */
+  private function startsFromSamples(array $schema): bool {
+    return $this->component instanceof ComponentInstanceInterface
+      && $this->component->isAdding()
+      && array_key_exists('examples', $schema)
+      && empty($schema['examples_from_def'])
+      && empty($schema['examples_supplied'])
+      && !$this instanceof ComponentShapeStylePluginInterface
+      && $this->isEditable();
+  }
+
+  /**
+   * Merges the author's `default` over their examples.
+   *
+   * Objects merge key by key. Anything else in `default` replaces the
+   * examples, an explicit empty value included. A prop-def's `default` does
+   * not count: the author's examples are the more specific of the two.
+   *
+   * @param array $schema
+   *   The prop's schema, holding the author's examples.
+   *
+   * @return mixed
+   *   The starting value.
+   */
+  private function resolveSampleSeed(array $schema): mixed {
+    if (!array_key_exists('default', $schema) || !empty($schema['default_from_def'])) {
+      return $schema['examples'];
+    }
+    return $this->mergeOver($schema['examples'], $schema['default']);
+  }
+
+  /**
+   * Merges one value over another, object keys only.
+   *
+   * @param mixed $base
+   *   The value underneath.
+   * @param mixed $over
+   *   The value that wins.
+   *
+   * @return mixed
+   *   Both objects' keys, or the winning value when either is not an object.
+   */
+  private function mergeOver(mixed $base, mixed $over): mixed {
+    if (!is_array($base) || !is_array($over) || array_is_list($base) || array_is_list($over)) {
+      return $over;
+    }
+    foreach ($over as $key => $value) {
+      $base[$key] = array_key_exists($key, $base) ? $this->mergeOver($base[$key], $value) : $value;
+    }
+    return $base;
   }
 
   /**

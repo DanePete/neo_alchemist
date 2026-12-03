@@ -11,7 +11,8 @@ use Symfony\Component\Yaml\Yaml;
  * Checks a component's `examples` and `default` against what they now do.
  *
  * From neo_alchemist 3.0 a prop's `examples` fill the library and SDC
- * previews only, and a placement starts from its `default` (see
+ * previews, and the content of a component being added in the editor. A
+ * placement, and every style, starts from its `default` (see
  * ComponentShapePluginBase::resolveSeed()). Two things follow for authors:
  *
  * - A prop with no examples at all previews empty. A prop that takes its

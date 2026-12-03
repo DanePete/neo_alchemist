@@ -27,6 +27,30 @@ interface ComponentInstanceInterface extends ComponentInterface {
   public function isInherited(): bool;
 
   /**
+   * Marks this instance as being added in the editor.
+   *
+   * While it is, its content props start from the component author's examples
+   * with `default` merged over them. Saving stores what the preview showed,
+   * after which the instance is a placement like any other.
+   *
+   * @param bool $adding
+   *   Whether the instance is being added.
+   *
+   * @return $this
+   *
+   * @see \Drupal\neo_alchemist\SampleContent
+   */
+  public function setAdding(bool $adding = TRUE): self;
+
+  /**
+   * Whether this instance is being added in the editor.
+   *
+   * @return bool
+   *   TRUE while the add form is open. A placement created in code never is.
+   */
+  public function isAdding(): bool;
+
+  /**
    * Determines if the actual component is published.
    *
    * @return bool

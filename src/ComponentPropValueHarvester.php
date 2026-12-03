@@ -78,6 +78,11 @@ final class ComponentPropValueHarvester {
       $value = $subform_state->getValues();
       $props[$propName]['ref'] = $shape->getRef();
       $props[$propName]['value'] = $shape->massageFormValues($value, $originalArray, $form['values'][$propName], $subform_state);
+      if (!empty($props[$propName]['value']['target_id']) || !empty($props[$propName]['value']['config_file'])) {
+        // Picked media replaces a stored sample, which holds `src` and no
+        // media; merged back in, it would outlive the media it gave way to.
+        $originalArray = empty($originalArray['src']) ? $originalArray : [];
+      }
       if (!$shape->isIterable() && !empty($props[$propName]['value'])) {
         $props[$propName]['value'] += $originalArray;
       }

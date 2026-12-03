@@ -98,3 +98,42 @@ props:
           label:
             type: string
             title: Label
+    merged:
+      type: heading
+      title: Merged
+      examples:
+        title: 'MERGED TITLE'
+      default:
+        size: xl
+    photo_rows:
+      type: array
+      title: 'Photo rows'
+      examples:
+        -
+          image:
+            src: 'https://example.com/row.png'
+            alt: 'ROW ALT'
+            width: 40
+            height: 30
+          label: 'PHOTO ROW'
+      items:
+        type: object
+        properties:
+          image:
+            type: image
+            title: Image
+          label:
+            type: string
+            title: Label
+    authored_video:
+      type: remote_video
+      title: 'Authored video'
+      examples:
+        src: 'https://www.youtube.com/watch?v=authored'
+        title: 'AUTHORED VIDEO'
+    authored_file:
+      type: file
+      title: 'Authored file'
+      examples:
+        src: 'https://example.com/authored.pdf'
+        title: 'AUTHORED FILE'

@@ -1,5 +1,27 @@
 # Changelog
 
+## A component added in the editor starts with its sample content again
+
+3.0 stopped `examples` reaching placements, which also left most components blank in the add form:
+few props have a `default`. Adding a component now starts its content from the component author's
+`examples`, with `default` merged over them, and **what the preview shows is what is saved**.
+
+- **Saving stores the samples as the placement's own content,** images, videos and files included.
+  A sample image stays, on the live page too, until the editor picks media, hides the prop or sets
+  it back to Default.
+- **Nothing is read from `examples` afterwards.** The leaks 3.0 closed stay closed: a prop added to
+  a component later, a list row added without an image, and existing placements show no samples.
+- **Merging:** objects merge key by key, `default` winning. A list in `default` replaces the example
+  rows, and an explicit empty `default` starts the prop empty.
+- **Not prefilled:** style props (`default` only), props bound to data or locked, props with no
+  examples of their own (a prop-def's placeholder does not count), and placements made in code.
+- **Saving a layout warns** about components that still show samples. It does not stop the save. A
+  default layout or block, which goes live at once, warns when the component is saved.
+
+For code: `ComponentInstanceInterface::setAdding()` / `isAdding()`, and `SampleContent`
+(`neo_alchemist.sample_content`). `InstanceComponentForm` and `InstanceComponentPublishForm` take
+that service in their constructors.
+
 ## An image prop with sizes no longer breaks the page when it has no image
 
 With the **Media Image Size** modifier on an image prop, a placement with no image picked failed
@@ -154,7 +176,8 @@ real defaults in a key that reads as sample data.
 From 3.0 the two jobs are separate:
 
 - **`examples`** fill the library and SDC previews, `drush neo:alchemist:render` and the
-  generator's scaffolding. They never reach a placement.
+  generator's scaffolding. They never reach a placement by themselves: adding a component in the
+  editor copies them into it (see "starts with its sample content again" above).
 - **`default`** (the JSON Schema keyword, on a component prop or a prop-def) is what a
   placement starts with: live, in the editor canvas, and when an editor first adds a
   component. Without one, the prop starts empty.

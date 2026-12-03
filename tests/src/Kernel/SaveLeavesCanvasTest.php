@@ -30,9 +30,13 @@ class SaveLeavesCanvasTest extends HybridFieldKernelTestBase {
    * Builds the publish form with its protected seams exposed.
    */
   private function publishForm(): InstanceComponentPublishForm {
+    $arguments = [
+      $this->container->get('plugin.manager.field.widget'),
+      $this->container->get('neo_alchemist.sample_content'),
+    ];
     // This module's own test may extend its own internal class.
     // @phpstan-ignore classExtendsInternalClass.classExtendsInternalClass
-    $form = new class($this->container->get('plugin.manager.field.widget')) extends InstanceComponentPublishForm {
+    $form = new class(...$arguments) extends InstanceComponentPublishForm {
 
       /**
        * Whether to answer as a dialog (AJAX) submit.

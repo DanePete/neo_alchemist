@@ -44,6 +44,7 @@ final class InstanceComponentAddController extends ControllerBase {
     [$parentUuid, $shapeId] = explode('--', (string) ($parent ?? '--'));
 
     $instance = $neo_field->createComponent($neo_component, $parentUuid, $shapeId);
+    $instance->setAdding();
 
     $build = [
       '#theme' => 'neo_alchemist_manage',

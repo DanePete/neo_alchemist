@@ -10,6 +10,7 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
 use Drupal\neo_alchemist\ComponentManageHelper;
 use Drupal\neo_alchemist\EditorState\DraftConflictException;
+use Drupal\neo_alchemist\SampleContent;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -44,11 +45,19 @@ class InstanceComponentPublishForm extends EntityConfirmFormBase {
   protected $widgetManager;
 
   /**
+   * The sample content service.
+   *
+   * @var \Drupal\neo_alchemist\SampleContent
+   */
+  protected $sampleContent;
+
+  /**
    * {@inheritdoc}
    */
   public static function create(ContainerInterface $container) {
     return new static(
       $container->get('plugin.manager.field.widget'),
+      $container->get('neo_alchemist.sample_content'),
     );
   }
 
@@ -57,9 +66,12 @@ class InstanceComponentPublishForm extends EntityConfirmFormBase {
    *
    * @param \Drupal\Core\Field\WidgetPluginManager $widget_manager
    *   The field widget plugin manager.
+   * @param \Drupal\neo_alchemist\SampleContent $sample_content
+   *   The sample content service.
    */
-  public function __construct(WidgetPluginManager $widget_manager) {
+  public function __construct(WidgetPluginManager $widget_manager, SampleContent $sample_content) {
     $this->widgetManager = $widget_manager;
+    $this->sampleContent = $sample_content;
   }
 
   /**
@@ -91,6 +103,21 @@ class InstanceComponentPublishForm extends EntityConfirmFormBase {
         $form['moderation_state']['#access'] = $items->access('edit');
         $form['moderation_state']['#weight'] = 100;
       }
+    }
+
+    // Components nobody finished filling in. Said, not enforced: an author may
+    // mean to keep a sample.
+    if ($leftovers = $this->sampleContent->leftovers($this->fieldItem)) {
+      $form['sample_content'] = [
+        '#type' => 'container',
+        '#weight' => -10,
+        '#attributes' => ['class' => ['messages', 'messages--warning']],
+        'text' => [
+          '#plain_text' => $this->t('These components still show sample content: @components.', [
+            '@components' => implode(', ', array_unique($leftovers)),
+          ]),
+        ],
+      ];
     }
 
     // The shared draft's version when this confirmation opened, round-tripped
