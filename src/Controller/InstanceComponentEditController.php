@@ -76,6 +76,8 @@ final class InstanceComponentEditController extends ControllerBase {
     $build['#preview'] = ComponentManageHelper::buildIframeOperations($neo_component);
 
     if ($this->isAjax()) {
+      // The modal it opens in has the title already.
+      $build['#top_title'] = '';
       return $build;
     }
     return $this->bareHtmlPageRenderer->renderBarePage($build, 'Manage: ' . $neo_component->label(), 'back');

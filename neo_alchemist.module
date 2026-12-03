@@ -203,8 +203,8 @@ function template_preprocess_neo_alchemist_manage(&$variables) {
   $variables['dev'] = \Drupal::service('neo_alchemist.dev_mode')->isDevMode();
   // The band names what is open: the page's own title, which is what the
   // browser tab shows, unless the controller (a bare page, whose route title
-  // is generic) said otherwise.
-  if (empty($variables['top_title']) && ($route = \Drupal::routeMatch()->getRouteObject())) {
+  // is generic) said otherwise. An empty title is an answer too: a modal's.
+  if (!isset($variables['top_title']) && ($route = \Drupal::routeMatch()->getRouteObject())) {
     // Plain: a route title's placeholders come back emphasised.
     $title = \Drupal::service('title_resolver')->getTitle(\Drupal::request(), $route);
     $variables['top_title'] = $title === NULL ? NULL : PlainTextOutput::renderFromHtml((string) (is_array($title) ? \Drupal::service('renderer')->renderInIsolation($title) : $title));

@@ -1,5 +1,10 @@
 # Changelog
 
+## The Add component modal shows its title once
+
+The modal's header and the editor's own band under it both read "Add Button to Demo: Full". In a
+modal the band is gone; opened as a page, the screen keeps it.
+
 ## A component added in the editor starts with its sample content again
 
 3.0 stopped `examples` reaching placements, which also left most components blank in the add form:

@@ -70,6 +70,8 @@ final class InstanceComponentAddController extends ControllerBase {
     $build['#preview'] = ComponentManageHelper::buildIframeOperations($instance);
 
     if ($this->isAjax()) {
+      // The modal it opens in has the title already.
+      $build['#top_title'] = '';
       return $build;
     }
 
