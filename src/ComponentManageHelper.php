@@ -574,7 +574,7 @@ class ComponentManageHelper {
       '#title' => neo_icon_admin(t('Back'), 'arrow-left')->iconOnly(),
       '#url' => $url,
       '#attributes' => [
-        'class' => ['neo-alchemist--band-icon'],
+        'class' => ['neo-alchemist--band-icon', 'neo-alchemist--band-back'],
         'data-neo-tooltip-detach' => 'true',
       ],
     ];
@@ -809,6 +809,10 @@ class ComponentManageHelper {
           ],
         ],
         'label' => [
+          // An element of its own: the inspector says "Unsaved changes" here
+          // while what is typed into it has not reached the draft yet.
+          '#prefix' => '<span class="neo-alchemist--status-label">',
+          '#suffix' => '</span>',
           '#plain_text' => match (TRUE) {
             $hasDraft => t('Unsaved changes'),
             $unpublished => t('Saved, not published'),
@@ -865,6 +869,23 @@ class ComponentManageHelper {
           'class' => ['use-ajax', 'neo-alchemist--band-pill', 'is-primary', 'neo-alchemist--band-save'],
         ],
         '#modal' => $modalSettings,
+      ];
+    }
+    elseif ($instance instanceof ComponentTreeItem && !$instance->belongsToFieldConfig() && $instance->access('update')) {
+      // Nothing to save yet, but there is from the first key typed into the
+      // inspector, which shows this until the draft exists. It applies, then
+      // presses the Save that the write renders in its place.
+      $build['publish_pending'] = [
+        '#type' => 'html_tag',
+        '#tag' => 'button',
+        '#attributes' => [
+          'type' => 'button',
+          'class' => ['neo-alchemist--band-pill', 'is-primary', 'neo-alchemist--band-save'],
+          'data-alchemist-save-pending' => 'true',
+          'hidden' => 'hidden',
+        ],
+        // A renderable, as the ⋯ menu's icon is, for the same reason.
+        'icon' => neo_icon_admin(t('Save'), 'check')->getRenderable(),
       ];
     }
 

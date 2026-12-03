@@ -129,6 +129,9 @@
   }
   const dockBody = dock?.querySelector('.neo-alchemist--dock-body') as HTMLElement | null;
   const dockPrompt = dock?.querySelector('.neo-alchemist--dock-prompt') as HTMLElement | null;
+  // Whether this layout has an undo history. The server renders its buttons
+  // for an entity's layout alone.
+  const undoable = container.querySelector('.neo-alchemist-manage--top-history') !== null;
   // Scoped to this layout: the panel stays closed until it is opened here.
   const layersStorageKey = `neo-alchemist-layers:${drupalSettings.neoAlchemist.baseUrl}`;
   localStorage.removeItem('neo-alchemist-layers');
@@ -2252,10 +2255,17 @@
    * Selecting a component opens it here; there is no separate edit step. The
    * form previews into this canvas as it is typed (the frames re-render with
    * `inspect`, see InstanceComponentForm::ajaxRefresh()), but nothing reaches
-   * the shared draft until Apply. Changes not yet applied are the one thing
-   * the durable draft does not hold, so while there are any, moving the
-   * selection, a structural op on the component, or leaving the page asks
-   * first — inline, in the dock, never in a dialog.
+   * the shared draft until Apply.
+   *
+   * Where a write can be undone — an entity's layout — the inspector applies
+   * by itself when the author moves on: another selection, a structural op,
+   * Save, Back. Undo is the way back, so there is nothing to ask. Only a form
+   * the server refuses (a required field left empty, a colleague's change)
+   * keeps the author where they are.
+   *
+   * A field's default layout and a block's go live as they are written and
+   * have no history, so there the same actions ask first — inline, in the
+   * dock, never in a dialog.
    */
   // The component whose form the dock holds (or is loading), else null.
   let inspectorUuid: string | null = null;
@@ -2263,8 +2273,13 @@
   let inspectorDirty = false;
   // What to do once the prompt is answered with Apply or Discard.
   let inspectorPending: (() => void) | null = null;
-  // Set while an Apply is in flight, to run once it has landed.
-  let inspectorAfterApply: (() => void) | null = null;
+  // What is waiting for an Apply in flight, in the order it was asked for: the
+  // author does not stop clicking because a request is out.
+  let inspectorAfterApply: (() => void)[] = [];
+  // What to do instead of reporting it, should that Apply be refused.
+  let inspectorIfRefused: (() => void) | null = null;
+  // Whether the inspector pressed Apply itself and is waiting for it to land.
+  let inspectorSending = false;
   // Whether the form's Apply was pressed and has not landed yet. Undo, redo
   // and a move send the same "saved" focus for the inspected component, and
   // only an Apply closes the inspector.
@@ -2341,6 +2356,10 @@
         inspectorLoad(inspectorUuid);
       }
     });
+
+    if (undoable) {
+      inspectorHeaderInit();
+    }
 
     // Unapplied changes are not in the draft, so they would be lost.
     window.addEventListener('beforeunload', (e) => {
@@ -2484,6 +2503,7 @@
     inspectorUuid = uuid;
     inspectorDirtySet(false);
     inspectorApplying = false;
+    inspectorPromptHide();
     const op = structureData[uuid]?.data?.ops?.edit;
     if (!op?.permitted) {
       inspectorEmpty(Drupal.t('This component cannot be edited here.'));
@@ -2574,16 +2594,138 @@
   }
 
   /**
-   * Submit the inspector's form, then run `then` once it has applied.
+   * The editor's header, where leaving the inspector takes a detour.
+   *
+   * Save, Back and the ⋯ menu are links of the server's, so what they leave
+   * behind is applied first and the link followed after. Captured: the AJAX
+   * links among them handle the click themselves.
    */
-  function inspectorApply(then: (() => void) | null = null): void {
+  function inspectorHeaderInit(): void {
+    const status = container.querySelector('.neo-alchemist-manage--top-status');
+    const save = container.querySelector('.neo-alchemist-manage--top-save');
+    const observer = new MutationObserver(() => draftStatusSync());
+    [status, save].forEach(part => part && observer.observe(part, { childList: true }));
+
+    container.addEventListener('click', (e) => {
+      const target = e.target instanceof Element ? e.target : null;
+      const hold = () => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      };
+
+      if (target?.closest('.neo-alchemist--band-save')) {
+        // The write re-renders the link, so it is looked up again; a write
+        // that changed nothing leaves no draft, and no link, to save.
+        if (inspectorGuard(() => container.querySelector<HTMLElement>('a.neo-alchemist--band-save')?.click(), true)) {
+          hold();
+        }
+        return;
+      }
+
+      const back = target?.closest<HTMLAnchorElement>('a.neo-alchemist--band-back');
+      if (back && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+        if (inspectorGuard(() => window.location.assign(back.href))) {
+          hold();
+        }
+        return;
+      }
+
+      // Discard unsaved changes and Reset replace the layout under the
+      // inspector, whose form would still hold — and later apply — the old one.
+      const item = target?.closest<HTMLAnchorElement>('.neo-alchemist--more-menu a');
+      if (item && inspectorUuid) {
+        const href = item.getAttribute('href');
+        const waits = inspectorGuard(() => {
+          layerShow(null);
+          Array.from(container.querySelectorAll<HTMLElement>('.neo-alchemist--more-menu a'))
+            .find(link => link.getAttribute('href') === href)?.click();
+        });
+        if (waits) {
+          hold();
+          return;
+        }
+        layerShow(null);
+      }
+    }, true);
+  }
+
+  /**
+   * The header while the inspector holds changes the draft does not.
+   *
+   * To the author they are unsaved changes like any other, so the status line
+   * says so and Save is there to press, before the server knows of either.
+   */
+  function draftStatusSync(): void {
+    if (!undoable) {
+      return;
+    }
+    const status = container.querySelector<HTMLElement>('.neo-alchemist--status');
+    const label = status?.querySelector<HTMLElement>('.neo-alchemist--status-label');
+    const dot = status?.querySelector<HTMLElement>('.neo-alchemist--status-dot');
+    if (status && label && dot) {
+      status.dataset.own ??= JSON.stringify({ label: label.textContent, dot: dot.className });
+      const own = JSON.parse(status.dataset.own) as { label: string; dot: string };
+      const text = inspectorDirty ? Drupal.t('Unsaved changes') : own.label;
+      if (label.textContent !== text) {
+        label.textContent = text;
+      }
+      dot.className = inspectorDirty ? own.dot.replace('bg-success-500', 'bg-warning-500') : own.dot;
+    }
+    const pending = container.querySelector<HTMLElement>('[data-alchemist-save-pending]');
+    if (pending && pending.hidden === inspectorDirty) {
+      pending.hidden = !inspectorDirty;
+      headerFit();
+    }
+  }
+
+  /**
+   * Hold the form still while the inspector applies it.
+   *
+   * Anything typed after the request left would be lost when it lands.
+   */
+  function inspectorSendingSet(sending: boolean): void {
+    inspectorSending = sending;
+    if (dockBody) {
+      dockBody.inert = sending;
+    }
+  }
+
+  /**
+   * Submit the inspector's form, then run `then` once it has applied.
+   *
+   * `refused` runs instead, when the server turns the form down.
+   */
+  function inspectorApply(then: (() => void) | null = null, refused: (() => void) | null = null): void {
+    if (inspectorSending) {
+      if (then) {
+        inspectorAfterApply.push(then);
+      }
+      return;
+    }
     // By its selector: the footer also holds the preview's Refresh, a submit
     // too and ahead of Apply, so "the first submit" pressed Refresh.
     const submit = dockBody?.querySelector<HTMLElement>('.neo-alchemist--form-footer [data-drupal-selector="edit-submit"]');
     if (!submit) {
       return;
     }
-    inspectorAfterApply = then;
+    inspectorAfterApply = then ? [then] : [];
+    inspectorIfRefused = refused;
+    inspectorPromptHide();
+    // A preview of these values still on its way would land after them, on
+    // whatever the inspector holds by then.
+    Drupal.neoAlchemist?.refreshCancel?.();
+    // A request that fails outright brings no command back, and would leave
+    // the form held and the author stuck on it.
+    const ajax: any = (Drupal.ajax as any).instances?.find((instance: any) => instance?.element === submit);
+    if (ajax && !ajax.neoAlchemistInspector) {
+      ajax.neoAlchemistInspector = true;
+      const error = ajax.error;
+      ajax.error = function (this: any, ...args: any[]) {
+        inspectorApplyRefused();
+        return error.apply(this, args);
+      };
+    }
+    inspectorSendingSet(true);
     // The submit is AJAX-bound to mousedown, as Drupal binds every submit.
     submit.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
   }
@@ -2597,12 +2739,13 @@
     }
     const applied = inspectorApplying;
     inspectorApplying = false;
+    inspectorIfRefused = null;
+    inspectorSendingSet(false);
     inspectorDirtySet(false);
     inspectorPromptHide();
-    const then = inspectorAfterApply;
-    inspectorAfterApply = null;
-    if (then) {
-      then();
+    const waiting = inspectorAfterApply.splice(0);
+    if (waiting.length) {
+      waiting.forEach(run => run());
       return;
     }
     // Applied: the edit is done, so the inspector closes and the component
@@ -2625,34 +2768,58 @@
    * brought into view: the form is usually scrolled to the field just edited.
    */
   function inspectorApplyRefused(): void {
+    const refused = inspectorIfRefused;
     inspectorApplying = false;
-    inspectorAfterApply = null;
+    inspectorAfterApply = [];
+    inspectorIfRefused = null;
+    inspectorSendingSet(false);
     inspectorPromptHide();
+    if (refused) {
+      refused();
+      return;
+    }
+    if (undoable) {
+      // There is no Cancel to fall back on here, so the way out is offered
+      // with the reason for staying.
+      inspectorPromptShow(Drupal.t('Your changes could not be applied. Check the form and try again, or discard them.'), [
+        inspectorPromptButton(Drupal.t('Discard changes'), 'btn-outline', () => {
+          inspectorPromptHide();
+          inspectorDiscard();
+          if (inspectorUuid) {
+            inspectorLoad(inspectorUuid);
+          }
+        }),
+      ]);
+    }
     const message = dockBody?.querySelector<HTMLElement>('[data-drupal-messages], .messages--error, .form-item--error-message');
     message?.scrollIntoView({ block: 'nearest' });
     Drupal.neoAlchemist?.toast?.(Drupal.t('Changes to @label were not applied.', { '@label': inspectorLabel() }), 'error');
   }
 
   /**
-   * Whether an action has to wait for the prompt. When it does, the prompt is
-   * shown and the action runs once it is answered.
+   * Whether an action has to wait for the inspector's unapplied changes.
+   *
+   * When it does, they are applied and the action runs after; in a layout with
+   * no undo, the prompt asks first. An action that leaves the selection where
+   * it is (`stays`) has the form loaded again before it runs: the one on
+   * screen was built from the layout as it was before the write, and its next
+   * Apply would be refused as out of date.
    */
-  function inspectorGuard(label: string, action: () => void): boolean {
+  function inspectorGuard(action: () => void, stays: boolean = false): boolean {
     if (!inspectorDirty || !dockPrompt) {
       return false;
     }
-    inspectorPending = action;
-    dockPrompt.innerHTML = '';
-    const text = document.createElement('p');
-    text.className = 'mb-2';
-    text.textContent = Drupal.t('Apply changes to @label?', { '@label': label });
-    const buttons = document.createElement('div');
-    buttons.className = 'flex gap-2';
-    const apply = document.createElement('button');
-    apply.type = 'button';
-    apply.className = 'btn btn-xs btn-primary';
-    apply.textContent = Drupal.t('Apply');
-    apply.addEventListener('click', () => {
+    const run = stays ? () => {
+      if (inspectorUuid) {
+        inspectorLoad(inspectorUuid);
+      }
+      action();
+    } : action;
+    if (undoable) {
+      inspectorApply(run);
+      return true;
+    }
+    const apply = inspectorPromptButton(Drupal.t('Apply'), 'btn-primary', () => {
       const pending = inspectorPending;
       inspectorPending = null;
       inspectorApply(() => {
@@ -2660,11 +2827,7 @@
         pending?.();
       });
     });
-    const discard = document.createElement('button');
-    discard.type = 'button';
-    discard.className = 'btn btn-xs btn-outline';
-    discard.textContent = Drupal.t('Discard');
-    discard.addEventListener('click', () => {
+    const discard = inspectorPromptButton(Drupal.t('Discard'), 'btn-outline', () => {
       const pending = inspectorPending;
       inspectorPending = null;
       inspectorPromptHide();
@@ -2680,11 +2843,33 @@
         inspectorLoad(inspectorUuid);
       }
     });
-    buttons.append(apply, discard);
-    dockPrompt.append(text, buttons);
-    dockPrompt.hidden = false;
+    inspectorPromptShow(Drupal.t('Apply changes to @label?', { '@label': inspectorLabel() }), [apply, discard]);
+    inspectorPending = run;
     apply.focus();
     return true;
+  }
+
+  function inspectorPromptButton(label: string, style: string, run: () => void): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `btn btn-xs ${style}`;
+    button.textContent = label;
+    button.addEventListener('click', run);
+    return button;
+  }
+
+  function inspectorPromptShow(message: string, actions: HTMLButtonElement[]): void {
+    if (!dockPrompt) {
+      return;
+    }
+    const text = document.createElement('p');
+    text.className = 'mb-2';
+    text.textContent = message;
+    const buttons = document.createElement('div');
+    buttons.className = 'flex gap-2';
+    buttons.append(...actions);
+    dockPrompt.replaceChildren(text, buttons);
+    dockPrompt.hidden = false;
   }
 
   function inspectorPromptHide(): void {
@@ -2705,14 +2890,15 @@
   function inspectorDirtySet(dirty: boolean): void {
     inspectorDirty = dirty;
     historySync();
+    draftStatusSync();
   }
 
   /**
    * Undo and Redo while the inspector has unapplied changes.
    *
-   * Those changes are the latest edit, so Undo discards them (historyRun())
-   * and is offered even with no history to undo; Redo waits, as applying them
-   * would clear it. The server renders the buttons after every write, so what
+   * Those changes are the latest edit, so Undo takes them back (historyRun())
+   * and is offered even with no history to undo; there is nothing to redo, as
+   * after any new edit. The server renders the buttons after every write, so what
    * it said is kept on each button and put back once the form is clean.
    */
   function historySync(): void {
@@ -2727,11 +2913,11 @@
       if (inspectorDirty) {
         if (button.dataset.history === 'undo') {
           disabled = reason = null;
-          tip = Drupal.t('Discard changes to @label', { '@label': label });
+          tip = Drupal.t('Undo Edit @label', { '@label': label });
         }
         else {
           disabled = 'true';
-          tip = reason = Drupal.t('Apply or discard your changes to @label first', { '@label': label });
+          tip = reason = Drupal.t('Nothing to redo');
         }
       }
       if (disabled === null) {
@@ -2752,7 +2938,7 @@
   }
 
   /**
-   * Undo with unapplied changes: discard them.
+   * Undo with changes the server refused to apply: discard them.
    */
   function inspectorUndo(): void {
     const label = inspectorLabel();
@@ -2905,8 +3091,8 @@
     if (!uuid && !layerUuid) {
       return;
     }
-    // Moving off a component with unapplied changes asks first.
-    if (uuid !== layerUuid && inspectorGuard(inspectorLabel(), () => layerShow(uuid, force, instant, scroll))) {
+    // Moving off a component with unapplied changes applies them first.
+    if (uuid !== layerUuid && inspectorGuard(() => layerShow(uuid, force, instant, scroll))) {
       return;
     }
     // Inherited components are inert in hybrid mode. Reachable here only via a
@@ -3333,7 +3519,7 @@
     };
     // A drop moves the selection onto what was dropped, which would take the
     // inspector off changes that are not applied yet.
-    if (inspectorGuard(inspectorLabel(), run)) {
+    if (inspectorGuard(run)) {
       return;
     }
     run();
@@ -4357,6 +4543,11 @@
 
   const actions: Actions = {
     library: (parentUuid: string | null, baseUrl: string): void => {
+      // What is added lands beside, or moves the selection off, a component
+      // with unapplied changes.
+      if (inspectorGuard(() => actions.library(parentUuid, baseUrl), true)) {
+        return;
+      }
       Drupal.ajax({
         progress: ajaxProgress(),
         url: appendParams(baseUrl, { parent: parentUuid }),
@@ -4382,8 +4573,9 @@
       return;
     }
     // An op that changes the tree waits on unapplied changes to this
-    // component, which it would otherwise build on without them.
-    if (inspectorGuard(inspectorLabel(), () => operationExecute(opId))) {
+    // component, which it would otherwise build on without them. Add opens the
+    // library, which can be closed again with the selection where it was.
+    if (inspectorGuard(() => operationExecute(opId), op.verb === 'add')) {
       return;
     }
     // Dispatch by the op's verb, read off the record — the client no longer
@@ -4404,19 +4596,25 @@
    *
    * The server names the step and hands back the component it acted on, which
    * its focus command selects and, asked to reveal, revealMoved() keeps on
-   * screen. Unapplied inspector changes are not asked about, as a structural
-   * op's are: applying them would make them the step Undo took back, and
-   * clear the step Redo was to restore.
+   * screen. Unapplied inspector changes are the latest edit, so Undo applies
+   * them and takes that step back, which leaves them for Redo to restore.
    */
   function historyRun(direction: string): void {
     const button = container.querySelector<HTMLElement>(`.neo-alchemist--history[data-history="${direction}"]`);
     if (!button?.dataset.url) {
       return;
     }
-    // Unapplied changes are the latest edit: Undo takes them back, and Redo
-    // waits for them (historySync() says so on the button).
+    // Refused, they can be no step: all Undo can do is discard them.
     if (inspectorDirty && direction === 'undo') {
-      inspectorUndo();
+      inspectorApply(() => {
+        // Typed and taken out again, they were no step. Undo then takes the
+        // one before, or finds none, and the form has to be loaded again.
+        if (container.querySelector('.neo-alchemist--history[data-history="undo"][aria-disabled="true"]') && inspectorUuid) {
+          inspectorLoad(inspectorUuid);
+          return;
+        }
+        historyRun('undo');
+      }, inspectorUndo);
       return;
     }
     if (button.getAttribute('aria-disabled') === 'true') {

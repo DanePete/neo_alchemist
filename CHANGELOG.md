@@ -1,5 +1,29 @@
 # Changelog
 
+## Clicking away from a component keeps your changes
+
+On a page's layout, moving on from a component you had edited asked "Apply changes to…?" and
+stopped you until you answered. Now that Undo takes back any edit, the changes are simply kept:
+clicking another component, closing the inspector, moving, duplicating, deleting or adding a
+component applies them as one Undo step and carries on.
+
+- The inspector's footer has only the Enabled switch; Apply and Cancel are gone.
+- The header says "Unsaved changes" and shows Save as soon as you type. **Save includes what you
+  are still typing**; it used to save the page without it. Back keeps it too.
+- Undo while typing can be redone.
+- You are stopped only when changes cannot be kept: a required field is empty, or a colleague
+  changed the layout. The reason is shown, with a button to discard them.
+- Text typed and taken out again leaves no unsaved changes behind.
+
+A field's default layout and a block's go live at once and have no Undo, so they keep Apply,
+Cancel and the prompt. The prompt now also covers Add component, which skipped it.
+
+For code: `inspectorGuard()` in `components-parent.ts` takes the action and whether the selection
+stays; `InstanceComponentForm::appliesOnLeave()` decides the footer; `getComponentReponse()` sends
+its focus command last. `ComponentTreeItem::saveComponents()` skips a draft write that changes
+nothing, and `EditorHistory::sameLayout()` is public and no longer takes "1.0" and "1" for the
+same text.
+
 ## The buttons beside a selected component work when you press their icon
 
 Pressing the trash on a selected component's rail deselected the component and deleted nothing.

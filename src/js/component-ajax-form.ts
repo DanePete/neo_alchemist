@@ -194,10 +194,24 @@
       ajax.element = jQuery('<div>')[0];
       ajax.$form = form;
       form.ajaxSubmit(ajax.options);
+      refreshRequest = form.data('jqxhr') ?? null;
     }
   }
 
+  // The last preview refresh sent, for refreshCancel().
+  let refreshRequest: { abort: () => void } | null = null;
   const throttledInput = debounce(handleRefresh, 250);
+
+  // Drops a preview refresh that is waiting or on its way. The layout editor's
+  // inspector calls it as it applies the form: both address the form by the
+  // one id every component's form has, so a refresh landing later would put
+  // this component's header on the next one's form and mark that as edited.
+  Drupal.neoAlchemist = Drupal.neoAlchemist || {};
+  Drupal.neoAlchemist.refreshCancel = () => {
+    throttledInput.cancel();
+    refreshRequest?.abort();
+    refreshRequest = null;
+  };
   // The form instance the build id below belongs to. Both are per-form state,
   // but this module outlives any one form: every component opens its own edit
   // form into the same modal, so without tracking which form the id came from,

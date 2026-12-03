@@ -129,6 +129,32 @@ class EditorHistoryTest extends HybridFieldKernelTestBase {
   }
 
   /**
+   * A write that changes nothing drafts nothing.
+   *
+   * The inspector applies as the author moves on, so a word typed and taken
+   * out again reaches the server as a write of what is already there.
+   */
+  public function testUnchangedWriteLeavesNoDraft(): void {
+    $this->item()->describeStep('Edit leaf')->saveComponents();
+    $this->assertFalse($this->item()->hasDraft(), 'Writing the saved layout back made no draft.');
+
+    $this->write('A', 'Add leaf A');
+    $drafts = $this->container->get('neo_alchemist.shared_draft_store');
+    $version = $drafts->version($this->item());
+    $this->write('A', 'Edit leaf A');
+    $this->assertSame($version, $drafts->version($this->item()), 'An unchanged write left the version alone.');
+  }
+
+  /**
+   * Text that is numerically equal is still a change.
+   */
+  public function testNumericTextChangeIsWritten(): void {
+    $layout = static fn (mixed $text): array => ['tree' => [], 'props' => ['leaf' => ['text' => $text]]];
+    $this->assertFalse($this->history->sameLayout($layout('1.0'), $layout('1')), '"1.0" and "1" are different text.');
+    $this->assertTrue($this->history->sameLayout($layout('1'), $layout(1)), 'A number and its string are the same value.');
+  }
+
+  /**
    * Fifty steps are kept; the oldest go.
    */
   public function testHistoryIsCapped(): void {

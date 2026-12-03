@@ -181,6 +181,8 @@ declare namespace drupal {
       refreshStale?: (iframes: HTMLIFrameElement[]) => void;
       /** Re-renders frames in place, with optional query arguments (component-ajax.ts). */
       refreshFrames?: (iframes: HTMLIFrameElement[], query?: Record<string, string>) => void;
+      /** Drops a preview refresh of the component form that has not landed yet (component-ajax-form.ts). */
+      refreshCancel?: () => void;
       panels?: NeoAlchemistPanelRegistry;
       editor?: NeoAlchemistEditorApi;
       /** The query a render for the inspector's component needs, else {} (components-parent.ts). */

@@ -43,11 +43,6 @@ trait ComponentAjaxHelperTrait {
       $response->addCommand(new InstanceComponentManageIframeCommand('#' . $manageId . ' iframe'));
     }
 
-    // Add focus command if draft ID is provided.
-    if ($draftId !== NULL) {
-      $response->addCommand(new InstanceComponentManageFocusCommand($draftId));
-    }
-
     // Always add modal close command.
     $response->addCommand(new NeoModalCloseCommand());
 
@@ -80,6 +75,13 @@ trait ComponentAjaxHelperTrait {
         $selector = '#' . ComponentManageHelper::getId($item) . ' .neo-alchemist-manage--top-history';
         $response->addCommand(new HtmlCommand($selector, ComponentManageHelper::buildHistoryOperations($item)));
       }
+    }
+
+    // Last: the inspector runs what was waiting on its Apply when this lands
+    // (opening Save's dialog, say), which needs the re-rendered header and
+    // must not be closed by the command above.
+    if ($draftId !== NULL) {
+      $response->addCommand(new InstanceComponentManageFocusCommand($draftId));
     }
 
     return $response;

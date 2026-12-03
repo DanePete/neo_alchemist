@@ -248,7 +248,8 @@
       form each time it is wired (bindForm() in component-parent.ts), then the
       position ("2 of 3 in List S5", components-parent.ts), then the
       selection's ops: Move up/down as icons, the verbs labelled. The prompt
-      asks about unapplied changes in place, with no dialog.
+      is for unapplied changes: it asks about them where a write cannot be
+      undone, and says why they could not be applied where it can.
     #}
     {% if dock %}
       <aside class="neo-alchemist--dock flex-none flex flex-col border-l bg-neutral-0 text-neutral-0-content z-40"{% if not (form and form_position == 'dock') %} hidden{% endif %} aria-label="{{ 'Inspector'|t }}" data-alchemist-ignore data-alchemist-nodrag>

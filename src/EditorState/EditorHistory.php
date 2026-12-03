@@ -235,8 +235,16 @@ final class EditorHistory {
    *
    * The tree and props travel as JSON strings or as decoded arrays depending
    * on who wrote them, so both are compared decoded.
+   *
+   * @param array $a
+   *   A layout value.
+   * @param array $b
+   *   Another layout value.
+   *
+   * @return bool
+   *   TRUE when both hold the same tree and props.
    */
-  private function sameLayout(array $a, array $b): bool {
+  public function sameLayout(array $a, array $b): bool {
     $decode = static function (array $value): array {
       foreach (['tree', 'props'] as $key) {
         if (isset($value[$key]) && is_string($value[$key])) {
@@ -246,7 +254,29 @@ final class EditorHistory {
       }
       return ['tree' => $value['tree'], 'props' => $value['props']];
     };
-    return $decode($a) == $decode($b);
+    return $this->sameValue($decode($a), $decode($b));
+  }
+
+  /**
+   * Whether two decoded values are the same, key order aside.
+   *
+   * Scalars are compared as strings, so a number and its string are the same.
+   * Never with `==`: "1.0" and "1" are equal to it, and an edit between them
+   * would pass for no edit at all.
+   */
+  private function sameValue(mixed $a, mixed $b): bool {
+    if (!is_array($a) || !is_array($b)) {
+      return !is_array($a) && !is_array($b) && (string) $a === (string) $b;
+    }
+    if (count($a) !== count($b)) {
+      return FALSE;
+    }
+    foreach ($a as $key => $value) {
+      if (!array_key_exists($key, $b) || !$this->sameValue($value, $b[$key])) {
+        return FALSE;
+      }
+    }
+    return TRUE;
   }
 
 }

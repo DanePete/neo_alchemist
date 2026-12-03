@@ -1060,17 +1060,34 @@ of the canvas while the inspector is open (opening it, Cancel, a layout write) c
 `inspect` without `live` (`Drupal.neoAlchemist.inspecting()`): the draft, still stamped.
 Nothing reaches the shared draft until Apply (the form's own submit). Unapplied changes are
 tracked from the form's `input`/`change` and `neoAlchemistFormEdited` (sent by
-`component-ajax-form.ts` for edits that raise no DOM event); while there are any, a selection
-change, a structural op (`operationExecute()`) or leaving the page asks first, with an inline
-Apply/Discard prompt in the dock or `beforeunload`. An Apply the server refuses (a field
+`component-ajax-form.ts` for edits that raise no DOM event). What happens to them as the author
+moves on (a selection change, a structural op, Add) depends on whether the write can be undone,
+and `inspectorGuard()` is the one place that decides:
+
+- **An entity's layout** has a draft and an undo history, so the inspector presses Apply itself
+  and runs what was asked for once it lands, in order. Save, Back and the ⋯ menu go the same way
+  (`inspectorHeaderInit()`). The form's submit is there but hidden, with no Cancel
+  (`InstanceComponentForm::appliesOnLeave()`), and a successful Apply says nothing. While there
+  are unapplied changes the header already reads "Unsaved changes" and shows Save
+  (`draftStatusSync()`; the button is `data-alchemist-save-pending` until the draft exists).
+- **A field's default layout and a block's** go live as they are written, with no history. There
+  Apply and Cancel stay, and the same actions ask first, with an inline Apply/Discard prompt.
+
+Closing or reloading the page warns through `beforeunload` in both. Before it applies, the
+inspector drops any preview refresh still on its way (`Drupal.neoAlchemist.refreshCancel()`):
+every component's form has the same id, so a late one would land on the next component's form.
+An action that leaves the selection where it is (`stays`) reloads the form first, since the one
+on screen carries the layout version from before the write. An Apply the server refuses (a field
 error, a layout conflict) comes back as the form with its message followed by
-`InstanceComponentManageApplyRefusedCommand`: the inspector drops the prompt and whatever was
-waiting on it, brings the message into view and toasts (`inspectorApplyRefused()`). The form
-adds `neo-alchemist-manage--form` itself when docked, so a rebuild keeps the dock's layout.
-Undo is not one of the guarded actions: with unapplied changes it discards them
-(`inspectorUndo()`) — they are the latest edit — and Redo waits until they are applied or
-discarded, since applying would clear it. `historySync()` shows that on the buttons (Undo
-enabled even with no history), keeping what the server rendered on each button to put back.
+`InstanceComponentManageApplyRefusedCommand`: the inspector stays, drops whatever was waiting,
+brings the message into view, toasts, and on an entity's layout offers to discard the changes
+(`inspectorApplyRefused()`). The form adds `neo-alchemist-manage--form` itself when docked, so a
+rebuild keeps the dock's layout. Undo with unapplied changes applies them and takes that step
+back, so Redo can restore them; refused ones can only be discarded (`inspectorUndo()`).
+`historySync()` shows this on the buttons, keeping what the server rendered to put back. A layout
+write that changes nothing is not written (`ComponentTreeItem::saveComponents()`), so text typed
+and taken out again leaves no draft. The focus command that reports an Apply is the response's
+last, as what was waiting may need the re-rendered header.
 The dock's header is the inspector's band, on the
 canvas's neutral-100 (`.neo-alchemist--dock-band`; the dock casts a shadow over the canvas to keep
 the two apart): a top row with "‹ Parent" (the parent the breadcrumb

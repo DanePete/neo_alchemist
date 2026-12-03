@@ -974,6 +974,13 @@ class ComponentTreeItem extends FieldItemBase implements RenderableInterface, Co
         // before it, and the version it was at.
         $drafts = $this->getSharedDraftStore();
         $before = $drafts->get($this) ?? $this->savedValue();
+        if ($this->getEditorHistory()->sameLayout($before, $this->getValue())) {
+          // Nothing changed, so nothing is written: the inspector applies as
+          // the author moves on, and a word typed and taken out again must
+          // not leave a draft (or move the version on) behind it.
+          $this->historyStep = NULL;
+          return SAVED_UPDATED;
+        }
         $versionBefore = $drafts->version($this);
         $drafts->set($this, $this->getValue(), $this->loadedDraftVersion);
         $step = $this->historyStep ?? ['label' => (string) t('Edit layout'), 'uuid' => NULL];

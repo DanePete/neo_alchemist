@@ -967,6 +967,8 @@ final class InstanceComponentForm extends ContentEntityForm {
     // writes the shared draft and Save in the header publishes it: two saves
     // would read as the same thing.
     $docked = (bool) $form_state->get('neo_alchemist_dock');
+    $appliesOnLeave = $this->appliesOnLeave($form_state);
+    $actions = [];
     $actions['submit'] = [
       '#type' => 'submit',
       '#value' => $docked ? $this->t('Apply') : $this->t('Save'),
@@ -1024,7 +1026,28 @@ final class InstanceComponentForm extends ContentEntityForm {
     if ($this->isAjax()) {
       $actions['submit']['#ajax']['callback'] = '::ajaxSubmit';
     }
+    if ($appliesOnLeave) {
+      // The inspector presses Apply itself, as the author moves on, so there
+      // is no button to show: closing is applying, and Undo is the way back.
+      // Silent for the same reason, and it must not take the focus back from
+      // wherever the author has gone.
+      unset($actions['cancel']);
+      $actions['#attributes']['class'][] = 'hidden';
+      $actions['submit']['#ajax']['progress'] = ['type' => 'none'];
+      $actions['submit']['#ajax']['disable-refocus'] = TRUE;
+    }
     return $actions;
+  }
+
+  /**
+   * Whether the inspector applies this form by itself as the author moves on.
+   *
+   * Only where what it writes can be undone: an entity's layout, which has a
+   * draft and an undo history. A field's default layout and a block's go live
+   * as they are written, so there Apply stays a decision of the author's.
+   */
+  private function appliesOnLeave(FormStateInterface $form_state): bool {
+    return $form_state->get('neo_alchemist_dock') && !$this->instance->getFieldItem()->belongsToFieldConfig();
   }
 
   /**
@@ -1034,8 +1057,23 @@ final class InstanceComponentForm extends ContentEntityForm {
    * which left the inspector waiting on it (see the command).
    */
   public function ajaxSubmit(array &$form, FormStateInterface $form_state) {
-    $response = $this->helperAjaxSubmit($form, $form_state);
-    if ($form_state->hasAnyErrors() && $response instanceof AjaxResponse) {
+    $refused = $form_state->hasAnyErrors();
+    if (!$refused && $form_state->get('neo_alchemist_refused')) {
+      // Refused while saving, too late for a form error: the form goes back
+      // with the reason, as it does for one.
+      $refused = TRUE;
+      $form['status_messages'] = [
+        '#type' => 'status_messages',
+        '#weight' => -1000,
+      ];
+      $form['#sorted'] = FALSE;
+      $response = new AjaxResponse();
+      $response->addCommand(new ReplaceCommand('[data-drupal-selector="' . $form['#attributes']['data-drupal-selector'] . '"]', $form));
+    }
+    else {
+      $response = $this->helperAjaxSubmit($form, $form_state);
+    }
+    if ($refused && $response instanceof AjaxResponse) {
       $response->addCommand(new InstanceComponentManageApplyRefusedCommand($this->instance->uuid()));
     }
     return $response;
@@ -1077,8 +1115,15 @@ final class InstanceComponentForm extends ContentEntityForm {
     }
     catch (DraftConflictException $conflict) {
       $this->messenger()->addError($this->draftConflictMessage($conflict, $fieldItem));
+      $form_state->set('neo_alchemist_refused', TRUE);
       $form_state->setRebuild();
       return SAVED_UPDATED;
+    }
+
+    if ($this->appliesOnLeave($form_state)) {
+      // Said every time the author selects something else, it would be noise.
+      // The header's status line and Undo's name already show the edit.
+      return $result;
     }
 
     $this->messenger()->addStatus($this->t('@op component %name successfully on %label: %field_label.', [
