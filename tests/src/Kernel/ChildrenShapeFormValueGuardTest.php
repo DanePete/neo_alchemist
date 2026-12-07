@@ -224,6 +224,28 @@ class ChildrenShapeFormValueGuardTest extends KernelTestBase {
   }
 
   /**
+   * A blank offer drops nothing, so it does not trip the guard.
+   *
+   * A saved layout stores a text child left blank as ['value' => '']. Pushed
+   * into a provider-owning child that resolved to nothing, it used to raise
+   * the AssertionError, which took down `drush neo:alchemist:defaults` on any
+   * site whose default layout carried such a child.
+   */
+  public function testBlankOfferDoesNotTripTheGuard(): void {
+    $component = $this->buildComponent();
+    $shape = $this->itemsShape($component);
+
+    // Built valueless, exactly as for the guard test below.
+    $shape->getChildShapes(self::DELTA);
+
+    $children = $shape->getChildShapes(self::DELTA, [
+      'title' => ['value' => 'LATE TITLE'],
+      'provided' => ['value' => ''],
+    ]);
+    $this->assertTrue($children['provided']->isEmpty(), 'The blank offer was refused and the child stays empty, with nothing lost.');
+  }
+
+  /**
    * The guard still fires when the shapes were built before the value.
    *
    * The counterpart, and the reason this is not simply a deleted assertion: a
