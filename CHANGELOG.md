@@ -1,5 +1,20 @@
 # Changelog
 
+## `drush neo:alchemist:defaults` no longer takes hours on a large site
+
+The report loaded every entity of an entity type as soon as one of its bundles had an Alchemist
+field, and resolved each one twice. A site with tens of thousands of entities ran for hours.
+
+- **Only the bundles that carry the field are read.**
+- **A shared default layout is resolved once per group.** Entities that store no layout of their
+  own (a locked layout, a hybrid or custom one nobody edited) are grouped by bundle and by which
+  of their fields are filled in. One of each group is resolved and counts for the rest, so the
+  Placements column still counts every page.
+- **`--all` resolves every entity**, as before. It only finds more where a bound prop reads through
+  a reference that some entities lack (an image bound to a media field, where only some media have
+  an alt text). Run it once before deploying 3.0 if the site binds props that way.
+- Entities with a layout of their own are resolved one by one, as before.
+
 ## The inspector's loading skeleton stays until the form is there
 
 Selecting a component cleared the skeleton as soon as the server answered, then left the inspector

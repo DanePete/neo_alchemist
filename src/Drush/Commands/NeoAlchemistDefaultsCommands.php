@@ -39,6 +39,13 @@ final class NeoAlchemistDefaultsCommands extends DrushCommands {
    * placements, a sample page, and whether the value looks like scaffolding
    * (placehold.co, "Example title", lorem ipsum).
    *
+   * Entities that store no layout of their own (a locked layout, a hybrid or
+   * custom one nobody has edited) all render their bundle's default layout,
+   * so one is resolved for each set of them with the same fields filled in,
+   * and it counts for the rest. `--all` resolves every one instead: slow on
+   * a site with thousands of them, and only finds more where a bound prop
+   * reads through a reference (a media's alt text, say) that some lack.
+   *
    * For each prop whose example was meant as a real default, `--fix` writes
    * `default:` (the example's value) into the component's yml, beside its
    * `examples:`, without reformatting the file. `--styles` does that for
@@ -52,6 +59,7 @@ final class NeoAlchemistDefaultsCommands extends DrushCommands {
   #[CLI\Option(name: 'component', description: 'Only this SDC, e.g. front:hero_s1.')]
   #[CLI\Option(name: 'fix', description: 'Comma-separated <sdc>.<prop> to give a default equal to their examples, e.g. front:hero_s1.height.')]
   #[CLI\Option(name: 'styles', description: 'Give every listed style prop a default equal to its examples.')]
+  #[CLI\Option(name: 'all', description: 'Resolve every entity, not one for each group sharing a default layout.')]
   #[CLI\FieldLabels(labels: [
     'prop' => 'Prop',
     'kind' => 'Kind',
@@ -64,6 +72,7 @@ final class NeoAlchemistDefaultsCommands extends DrushCommands {
   ])]
   #[CLI\DefaultFields(fields: ['prop', 'kind', 'placements', 'scaffolding', 'example', 'sample'])]
   #[CLI\Usage(name: 'drush neo:alchemist:defaults', description: 'What 3.0 changes on this site.')]
+  #[CLI\Usage(name: 'drush neoa-defaults --all', description: 'The same, resolving every entity (slow on a large site).')]
   #[CLI\Usage(name: 'drush neoa-defaults --styles', description: 'Give every style prop listed a default.')]
   #[CLI\Usage(name: 'drush neoa-defaults --fix=front:site_header.logo,front:galleria_item_page.gallery', description: 'Give those props a default.')]
   public function defaults(
@@ -71,15 +80,46 @@ final class NeoAlchemistDefaultsCommands extends DrushCommands {
       'component' => NULL,
       'fix' => NULL,
       'styles' => FALSE,
+      'all' => FALSE,
       'format' => 'table',
     ],
   ): RowsOfFields {
     $stderr = $this->io()->getErrorStyle();
-    $progress = $stderr->createProgressBar($this->report->count());
-    $progress->start();
-    $rows = $this->report->collect($options['component'] ?: NULL, fn () => $progress->advance());
-    $progress->finish();
-    $stderr->newLine();
+    $labels = [
+      ExampleDefaultsReport::STAGE_SCAN => dt('Grouping entities that share a default layout'),
+      ExampleDefaultsReport::STAGE_RESOLVE => dt('Resolving placements under the 2.x and 3.0 rules'),
+    ];
+    $bars = [];
+    $totals = [];
+    $rows = $this->report->collect(
+      $options['component'] ?: NULL,
+      function (string $stage, int $total) use (&$bars, &$totals, $labels, $stderr) {
+        if (!isset($bars[$stage])) {
+          foreach ($bars as $bar) {
+            $bar->finish();
+            $stderr->newLine();
+          }
+          $stderr->writeln($labels[$stage] ?? $stage);
+          $totals[$stage] = $total;
+          $bars = [$stage => $stderr->createProgressBar($total)];
+          $bars[$stage]->start();
+        }
+        $bars[$stage]->advance();
+      },
+      (bool) $options['all'],
+    );
+    foreach ($bars as $bar) {
+      $bar->finish();
+      $stderr->newLine();
+    }
+    $scanned = $totals[ExampleDefaultsReport::STAGE_SCAN] ?? 0;
+    $resolved = intdiv($totals[ExampleDefaultsReport::STAGE_RESOLVE] ?? 0, 2);
+    if ($scanned > $resolved) {
+      $this->logger()->notice(dt('Resolved @resolved of @scanned entities: each of the rest renders a default layout with the same fields filled in as one of them. --all resolves every entity.', [
+        '@resolved' => $resolved,
+        '@scanned' => $scanned,
+      ]));
+    }
 
     $targets = array_filter(array_map('trim', explode(',', (string) $options['fix'])));
     if ($options['styles']) {

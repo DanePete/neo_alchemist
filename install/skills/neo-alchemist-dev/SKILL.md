@@ -563,8 +563,9 @@ Prefer these over grepping the shape/definition code:
 `drush neo:alchemist:shapes [name]` · `neo:alchemist:info <id>` ·
 `neo:alchemist:components` · `neo:alchemist:validate <id>` ·
 `neo:alchemist:render <id> [--live] [--scheme=<id>] [--html]` ·
-`neo:alchemist:defaults [--component] [--styles] [--fix=<sdc>.<prop>,...]` (the 3.0 migration:
-props whose placements took author examples, and writing their `default:`) ·
+`neo:alchemist:defaults [--component] [--styles] [--fix=<sdc>.<prop>,...] [--all]` (the 3.0
+migration: props whose placements took author examples, and writing their `default:`; entities
+sharing a default layout are resolved once per set of filled fields unless `--all`) ·
 `neo:alchemist:audit <id>|--all` (rendered-markup checks: heading levels, alt text, empty
 links/buttons/headings, from examples and without headings) ·
 `neo:alchemist:h1-report [--problems] [--all] [--sample=N]` (each Alchemist page's H1s and
