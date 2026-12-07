@@ -1,5 +1,16 @@
 # Changelog
 
+## `drush neo:alchemist:defaults` no longer dies on a blank child in a default layout
+
+**The report stopped with an AssertionError** ("Child shape … was refused the value its parent
+offered …") on a site whose field default layout stores a text child left blank, such as a
+heading's subtitle saved as `{value: ''}`, when that child also has a value provider of its own
+that resolves to nothing for the entity. The parent offered `['value' => '']`, which
+`isProvidedValueEmpty()` does not count as empty, so the guard in `getChildShapes()` fired with
+nothing being dropped. A blank offer (`NULL` or `''`, bare or field-wrapped) no longer trips it;
+`0`, `'0'` and `FALSE` still count as values, and a real value refused this way still fails
+loudly. Only development is affected: assertions are compiled out in production.
+
 ## `drush neo:alchemist:defaults` no longer takes hours on a large site
 
 The report loaded every entity of an entity type as soon as one of its bundles had an Alchemist

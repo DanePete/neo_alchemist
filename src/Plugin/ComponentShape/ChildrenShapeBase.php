@@ -212,8 +212,14 @@ abstract class ChildrenShapeBase extends ComponentShapePluginBase implements Com
           // for the editor.
           //
           // @see ::loadChildShapes()
+          //
+          // An offer that carries nothing drops nothing. A saved layout stores
+          // a blank text child as ['value' => ''], which
+          // isProvidedValueEmpty() does not count as empty (a wrapped scalar
+          // is a field item, not a composite), so the guard fired on every
+          // such placement with nothing lost.
           assert(
-            !($this->childShapesBuiltValueless[$key] ?? FALSE) || !$shape->isEmpty() || $shape->getOptionDefault()->isEnabled(),
+            !($this->childShapesBuiltValueless[$key] ?? FALSE) || $this->isBlankOffer($childValue) || !$shape->isEmpty() || $shape->getOptionDefault()->isEnabled(),
             sprintf(
               'Child shape "%s" of "%s" was refused the value its parent offered while holding no value of its own and no default to fall back to, so authored content is being dropped.',
               $shape->id(TRUE),
@@ -226,6 +232,18 @@ abstract class ChildrenShapeBase extends ComponentShapePluginBase implements Com
       }
     }
     return $this->childShapes[$key];
+  }
+
+  /**
+   * Whether an offered child value is a blank scalar, bare or field-wrapped.
+   *
+   * Only NULL and the empty string count: 0, '0' and FALSE are values.
+   */
+  private function isBlankOffer(mixed $value): bool {
+    if (is_array($value) && array_keys($value) === ['value']) {
+      $value = $value['value'];
+    }
+    return $value === NULL || $value === '';
   }
 
   /**
