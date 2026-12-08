@@ -1,5 +1,14 @@
 # Changelog
 
+## "Format as Date" shows a date field's time in the site's timezone
+
+**Times from a datetime or daterange field were off by the site's UTC offset.** Those fields store
+a time as `2027-03-14T00:00:00` in UTC with no offset, and the date modifier read it with
+`strtotime()`, which takes the request's timezone. On a Chicago site a class at 6 PM (stored as
+`00:00` UTC the next day) printed as 12 AM. A value in that storage format is now read as UTC, so
+the formatted time matches what the editor entered. Date-only values (`2027-03-14`) are read as
+before, so their day does not move; timestamps and strings with an explicit offset are unchanged.
+
 ## `drush neo:alchemist:defaults` no longer dies on a blank child in a default layout
 
 **The report stopped with an AssertionError** ("Child shape … was refused the value its parent

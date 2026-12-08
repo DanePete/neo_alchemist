@@ -192,6 +192,12 @@ final class DateValue extends ComponentValuePluginBase implements ContainerFacto
   /**
    * Coerce an incoming value to a UNIX timestamp.
    *
+   * A datetime or daterange value with a time ("2027-03-14T00:00:00") is
+   * stored in UTC with no offset, so it is read as UTC: strtotime() alone
+   * would read it in the request's timezone and shift every time by the
+   * site's offset. A date-only value ("2027-03-14") has no timezone and is
+   * read as before, so its day never moves.
+   *
    * @param mixed $value
    *   A UNIX timestamp (int or numeric string, as created/changed fields
    *   deliver it) or any string strtotime() understands, which covers the ISO
@@ -200,7 +206,7 @@ final class DateValue extends ComponentValuePluginBase implements ContainerFacto
    * @return int|null
    *   The timestamp, or NULL when the value is not a date.
    */
-  private function toTimestamp(mixed $value): ?int {
+  private static function toTimestamp(mixed $value): ?int {
     if (!is_scalar($value)) {
       return NULL;
     }
@@ -210,7 +216,16 @@ final class DateValue extends ComponentValuePluginBase implements ContainerFacto
     if (is_numeric($value)) {
       return (int) $value;
     }
-    $parsed = strtotime((string) $value);
+    $value = (string) $value;
+    if (preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/', $value)) {
+      $utc = \DateTime::createFromFormat(
+        '!Y-m-d\TH:i:s',
+        $value,
+        new \DateTimeZone('UTC'),
+      );
+      return $utc === FALSE ? NULL : $utc->getTimestamp();
+    }
+    $parsed = strtotime($value);
     return $parsed === FALSE ? NULL : $parsed;
   }
 
