@@ -1274,7 +1274,7 @@ and the component root reveals on scroll (editor-selectable, `apply: true`, no t
     it as `description: null`, so the broken value gets committed and shipped. `ComponentForm`
     fills it in, which is why only the programmatic route hits this.
 
-    Two further constraints on the programmatic route. `ComponentForm::save()` applies group-conditional defaults that a raw `create()` skips — the `special` group gets a `protected` access plugin, and the `entity` group gets every prop locked — so only create `general`-group entries this way and send the other groups through the form. And it writes **active config**, so follow with `drush cex` (or say it needs exporting); a library entry that never gets exported exists only on that one environment.
+    Two further constraints on the programmatic route. `ComponentForm::save()` applies group-conditional defaults that a raw `create()` skips — a protected group (`special`, `layout`, any group whose definition sets `protected: true`) gets a `protected` access plugin, and the `entity` group gets every prop locked — so only create `general`-group entries this way and send the other groups through the form. And it writes **active config**, so follow with `drush cex` (or say it needs exporting); a library entry that never gets exported exists only on that one environment.
 
 ## Preview & iterate
 

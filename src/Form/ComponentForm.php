@@ -211,14 +211,17 @@ class ComponentForm extends EntityForm {
    * {@inheritdoc}
    */
   public function save(array $form, FormStateInterface $form_state): int {
-    // Components created in the "special" group are protected by default, so
-    // only users with the "use protected components" permission can manage
-    // them.
-    if ($this->entity->isNew() && $this->entity->getGroup() === 'special' && !$this->hasProtectedAccess()) {
+    // Components created in a protected group ("special", "layout") are
+    // protected by default, so only users with the "use protected components"
+    // permission can manage them.
+    $group = $this->componentGroupManager->getDefinitions()[$this->entity->getGroup()] ?? [];
+    if ($this->entity->isNew() && !empty($group['protected']) && !$this->hasProtectedAccess()) {
       $access = $this->accessFactory->get($this->entity);
       $access->setPluginId('protected');
       $this->entity->setAccess($access);
-      $this->messenger()->addStatus($this->t('This component has been protected by default because it is in the "special" group. Only users with the "use protected components" permission can manage this component.'));
+      $this->messenger()->addStatus($this->t('This component has been protected by default because it is in the "@group" group. Only users with the "use protected components" permission can manage this component.', [
+        '@group' => $group['label'] ?? $this->entity->getGroup(),
+      ]));
     }
 
     // Components created in the "entity" (content-specific) group render fixed,

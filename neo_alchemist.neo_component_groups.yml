@@ -1,5 +1,5 @@
 hero:
-  label: 'Heros'
+  label: 'Heroes'
   description: 'Best used as the first component on a page.'
   weight: -10
 callout:
@@ -18,6 +18,7 @@ special:
   label: 'Special'
   description: 'Components built for specific needs.'
   weight: 10
+  protected: true
 collection:
   label: 'Collection'
   description: 'Components built for index pages.'
@@ -27,3 +28,8 @@ entity:
   description: 'Components that can be used only on specific types of content.'
   weight: 20
   subgroup: target_entity
+layout:
+  label: 'Layout'
+  description: 'Site-wide pieces such as the header and footer, placed once in the site layout rather than on pages.'
+  weight: 25
+  protected: true

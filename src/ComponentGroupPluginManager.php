@@ -23,11 +23,16 @@ use Drupal\Core\Plugin\Factory\ContainerFactory;
  *     description: STRING
  *     weight: INTEGER
  *     subgroup: STRING
+ *     protected: BOOLEAN
  * @endcode
  *
  * The optional "subgroup" key opts a group into a second level of grouping.
  * The only supported strategy is "target_entity", which splits the group by
  * each component's target entity type and bundle.
+ *
+ * The optional "protected" key makes components created in the group start
+ * out protected, so only users with the "use protected components"
+ * permission can manage them. Core sets it on "special" and "layout".
  *
  * @see \Drupal\neo_alchemist\ComponentSubgroupResolver
  */
@@ -49,6 +54,7 @@ final class ComponentGroupPluginManager extends DefaultPluginManager {
     'description' => '',
     'weight' => 0,
     'subgroup' => '',
+    'protected' => FALSE,
   ];
 
   /**
