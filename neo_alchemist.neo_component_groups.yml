@@ -8,20 +8,28 @@ callout:
   weight: -5
 general:
   label: 'General'
-  description: 'Used to construct static page content.'
+  description: 'Static page content that fits no more specific group.'
   weight: 0
+media:
+  label: 'Media & Galleries'
+  description: 'Video, image galleries and carousels.'
+  weight: 2
 list:
   label: 'List'
   description: 'Used for displaying multiple items in a styled list.'
   weight: 5
+form:
+  label: 'Contact & Forms'
+  description: 'Forms, contact details and maps.'
+  weight: 8
 special:
   label: 'Special'
   description: 'Components built for specific needs.'
   weight: 10
   protected: true
 collection:
-  label: 'Collection'
-  description: 'Components built for index pages.'
+  label: 'Listings'
+  description: 'Lists that fill themselves from site content, such as search results, products or the latest articles.'
   weight: 15
 entity:
   label: 'Content Specific'
