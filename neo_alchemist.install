@@ -1259,3 +1259,24 @@ function neo_alchemist_update_11011() {
     '@list' => implode(', ', $cleaned),
   ]);
 }
+
+/**
+ * Install neo_loader, which the editor's library depends on.
+ *
+ * `components.parent` declares `neo_loader/loader` as a dependency, but the
+ * module was never declared, so a site without neo_loader resolved the
+ * library against a missing extension: every editor page logged "The
+ * following theme is missing from the file system: neo_loader" and a
+ * dirname() deprecation, and the editor ran without its loader. The module
+ * is now a dependency; this installs it on sites that lack it.
+ */
+function neo_alchemist_update_11012() {
+  if (\Drupal::moduleHandler()->moduleExists('neo_loader')) {
+    return (string) t('neo_loader is already installed.');
+  }
+  if (!\Drupal::service('extension.list.module')->exists('neo_loader')) {
+    throw new \Drupal\Core\Utility\UpdateException('neo_alchemist now requires neo_loader. Run "composer require jacerider/neo_loader", then run updates again.');
+  }
+  \Drupal::service('module_installer')->install(['neo_loader']);
+  return (string) t('Installed neo_loader, which the editor library depends on.');
+}

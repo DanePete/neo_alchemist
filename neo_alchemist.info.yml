@@ -10,4 +10,5 @@ dependencies:
   - drupal:media
   - drupal:options
   - neo:neo
+  - neo_loader:neo_loader
   - neo_tooltip:neo_tooltip
