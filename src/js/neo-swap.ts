@@ -35,6 +35,8 @@
  * attached to the new one (component JS re-initializes), and Alpine picks the
  * new tree up through its own MutationObserver. Focus is restored to the
  * same-named control — a visitor typing in the search box keeps their caret.
+ * A checkbox or radio is matched by its value as well, since every option
+ * of a filter shares one name.
  * An element marked data-neo-swap-announce (the "12 results" counter) feeds a
  * polite live region so the update is announced to screen readers.
  *
@@ -169,6 +171,13 @@
     const active = document.activeElement as HTMLElement | null;
     const focusName =
       active && boundary.contains(active) ? active.getAttribute('name') : null;
+    // A checkbox or radio shares its name with every option of its filter,
+    // so the value tells them apart: without it focus lands on the first
+    // option, not the one the visitor just toggled.
+    const focusValue =
+      active instanceof HTMLInputElement && ['checkbox', 'radio'].includes(active.type)
+        ? active.value
+        : null;
 
     fetch(url, {
       signal: controller.signal,
@@ -215,9 +224,13 @@
             // :not([type="hidden"]) matters: sibling mini-forms carry each
             // other's values as hidden inputs with the SAME name, and those
             // can precede the visible control in DOM order.
-            const target = fresh.querySelector<HTMLElement>(
-              `[name="${CSS.escape(focusName)}"]:not([type="hidden"])`
-            );
+            const byName = `[name="${CSS.escape(focusName)}"]:not([type="hidden"])`;
+            const target =
+              (focusValue !== null
+                ? fresh.querySelector<HTMLElement>(
+                    `${byName}[value="${CSS.escape(focusValue)}"]`
+                  )
+                : null) || fresh.querySelector<HTMLElement>(byName);
             if (target) {
               target.focus();
               if (
