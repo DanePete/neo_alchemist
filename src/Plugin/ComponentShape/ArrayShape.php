@@ -259,6 +259,10 @@ class ArrayShape extends ChildrenShapeBase implements ComponentShapeInterablePlu
     // Merge in any examples set on array.
     $examples = $this->getSeedForChildren();
     foreach ($schema['items']['properties'] as $propName => &$prop) {
+      // A row's child: buildValue() drops a row whose required child resolves
+      // to nothing, so a required child need not fall back to its examples.
+      // @see \Drupal\neo_alchemist\Shape\ComponentShapePluginBase::resolveSeed()
+      $prop['array_row_child'] = TRUE;
       if ($this->isSingleProp()) {
         $this->setChildExamples($prop, $defaultValue[$delta] ?? $examples[$delta] ?? NULL);
       }

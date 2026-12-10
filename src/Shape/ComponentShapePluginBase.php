@@ -2226,7 +2226,14 @@ abstract class ComponentShapePluginBase extends PluginBase implements ComponentS
     if (array_key_exists('default', $schema)) {
       return $schema['default'];
     }
-    if ($required || !empty($schema['examples_supplied'])) {
+    if (!empty($schema['examples_supplied'])) {
+      return $schema['examples'] ?? NULL;
+    }
+    // A required array row child keeps no examples: ArrayShape drops the row
+    // when the child resolves to nothing, so SDC is never handed it empty,
+    // and a stored row without the value (an image whose media was deleted)
+    // would otherwise show a prop-def placeholder on the page.
+    if ($required && empty($schema['array_row_child'])) {
       return $schema['examples'] ?? NULL;
     }
     return NULL;
